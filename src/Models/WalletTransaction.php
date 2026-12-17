@@ -7,12 +7,37 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
+/**
+ * @property string $transaction_id
+ * @property string|null $provider_transaction_id
+ * @property string $provider
+ * @property string $phone_number
+ * @property string $amount
+ * @property string $currency
+ * @property string $status
+ * @property string|null $message
+ * @property string|null $reference
+ * @property string|null $narration
+ * @property string|null $collection_key
+ * @property string|null $collection_fingerprint
+ * @property array|null $raw_request
+ * @property array|null $raw_response
+ * @property string|null $payment_url
+ * @property string|null $customer_name
+ * @property \Illuminate\Support\Carbon|null $paid_at
+ * @property \Illuminate\Support\Carbon|null $failed_at
+ */
 class WalletTransaction extends Model
 {
     /**
-     * The attributes that aren't mass assignable.
+     * The table associated with the model.
      *
-     * @var array<string>|bool
+     * @var string
+     */
+    protected $table = 'mobile_wallet_transactions';
+
+    /**
+     * The attributes that aren't mass assignable.
      */
     protected $guarded = [];
 
@@ -20,8 +45,6 @@ class WalletTransaction extends Model
 
     /**
      * The attributes that should be cast.
-     *
-     * @var array
      */
     protected $casts = [
         'raw_request' => 'array',
