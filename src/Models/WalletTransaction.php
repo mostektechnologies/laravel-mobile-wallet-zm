@@ -25,6 +25,8 @@ use Illuminate\Support\Str;
  * @property string|null $collection_fingerprint
  * @property array|null $raw_request
  * @property array|null $raw_response
+ * @property string|null $payment_url
+ * @property string|null $customer_name
  */
 class WalletTransaction extends Model
 {

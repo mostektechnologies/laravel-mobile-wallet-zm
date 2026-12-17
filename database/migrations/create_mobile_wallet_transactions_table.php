@@ -27,6 +27,8 @@ return new class extends Migration
             $table->string('customer_name')->nullable();
             $table->string('reference')->nullable()->index();
             $table->string('narration')->nullable();
+            $table->char('collection_key', 64)->nullable()->unique();
+            $table->char('collection_fingerprint', 64)->nullable();
 
             // Use explicit columns with a custom index name instead of morphs()
             $table->unsignedBigInteger('transactionable_id');
