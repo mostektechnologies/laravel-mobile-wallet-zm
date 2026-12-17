@@ -68,7 +68,7 @@ class ApiRequestService
     /**
      * Make a GET request to the API.
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException
+     * @throws ApiRequestException
      */
     public function get(string $endpoint, array $query = []): Response
     {
@@ -78,7 +78,7 @@ class ApiRequestService
     /**
      * Make a POST request to the API.
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException
+     * @throws ApiRequestException
      */
     public function post(string $endpoint, array $data = [], array $query = []): Response
     {
@@ -91,7 +91,7 @@ class ApiRequestService
     /**
      * Make a PUT request to the API.
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException
+     * @throws ApiRequestException
      */
     public function put(string $endpoint, array $data = [], array $query = []): Response
     {
@@ -104,7 +104,7 @@ class ApiRequestService
     /**
      * Make a DELETE request to the API.
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException
+     * @throws ApiRequestException
      */
     public function delete(string $endpoint, array $query = []): Response
     {
@@ -114,7 +114,7 @@ class ApiRequestService
     /**
      * Make a request to the API.
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException
+     * @throws ApiRequestException
      */
     protected function request(string $method, string $endpoint, array $options = []): Response
     {

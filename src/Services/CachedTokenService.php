@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -10,7 +11,7 @@ class CachedTokenService
     /**
      * The cache store instance.
      *
-     * @var \Illuminate\Contracts\Cache\Repository
+     * @var Repository
      */
     protected $cache;
 

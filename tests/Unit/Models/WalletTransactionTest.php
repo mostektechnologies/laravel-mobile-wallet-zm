@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Tests\Unit\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 
@@ -95,7 +96,7 @@ class WalletTransactionTest extends TestCase
     public function test_it_can_be_associated_with_a_morphable_model(): void
     {
         // Create a mock morphable model
-        $morphable = new class extends \Illuminate\Database\Eloquent\Model
+        $morphable = new class extends Model
         {
             protected $table = 'orders';
 

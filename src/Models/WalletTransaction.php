@@ -4,6 +4,7 @@ namespace Mak8Tech\MobileWalletZm\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
@@ -24,8 +25,8 @@ use Illuminate\Support\Str;
  * @property array|null $raw_response
  * @property string|null $payment_url
  * @property string|null $customer_name
- * @property \Illuminate\Support\Carbon|null $paid_at
- * @property \Illuminate\Support\Carbon|null $failed_at
+ * @property Carbon|null $paid_at
+ * @property Carbon|null $failed_at
  */
 class WalletTransaction extends Model
 {

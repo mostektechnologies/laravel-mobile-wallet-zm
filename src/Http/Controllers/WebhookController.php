@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Mak8Tech\MobileWalletZm\Facades\MobileWallet;
@@ -35,7 +36,7 @@ class WebhookController extends Controller
     /**
      * Process the webhook request for the specified provider.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function processWebhook(Request $request, string $provider)
     {

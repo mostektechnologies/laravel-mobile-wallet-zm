@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Exceptions;
 
 use Exception;
+use Illuminate\Http\Client\Response;
 
 class ApiRequestException extends Exception
 {
@@ -19,7 +20,7 @@ class ApiRequestException extends Exception
     /**
      * Create a new API request exception for a failed HTTP response.
      *
-     * @param  \Illuminate\Http\Client\Response  $response
+     * @param  Response  $response
      * @return static
      */
     public static function fromResponse($response, string $message = ''): self

@@ -5,6 +5,7 @@ namespace Mak8Tech\MobileWalletZm\Providers;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Mak8Tech\MobileWalletZm\Commands\InstallCommand;
+use Mak8Tech\MobileWalletZm\Commands\ReconcileCommand;
 use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
 use Mak8Tech\MobileWalletZm\Http\Middleware\AuthorizeAdminOperations;
 use Mak8Tech\MobileWalletZm\Http\Middleware\RateLimitApiRequests;
@@ -140,7 +141,7 @@ class MobileWalletServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 InstallCommand::class,
-                \Mak8Tech\MobileWalletZm\Commands\ReconcileCommand::class,
+                ReconcileCommand::class,
             ]);
         }
     }

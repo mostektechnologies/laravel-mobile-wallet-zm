@@ -2,6 +2,8 @@
 
 namespace Mak8Tech\MobileWalletZm\Tests\Unit\Services;
 
+use Illuminate\Http\Client\PendingRequest;
+use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
 use Mak8Tech\MobileWalletZm\Services\AbstractPaymentService;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 use Mockery;
@@ -69,11 +71,11 @@ class AbstractPaymentServiceTest extends TestCase
 
         // Get HTTP client without access token
         $client = $reflectionMethod->invoke($this->service);
-        $this->assertInstanceOf(\Illuminate\Http\Client\PendingRequest::class, $client);
+        $this->assertInstanceOf(PendingRequest::class, $client);
 
         // Get HTTP client with access token
         $clientWithToken = $reflectionMethod->invoke($this->service, 'test-token');
-        $this->assertInstanceOf(\Illuminate\Http\Client\PendingRequest::class, $clientWithToken);
+        $this->assertInstanceOf(PendingRequest::class, $clientWithToken);
     }
 
     public function test_it_updates_transaction_with_response(): void
@@ -92,9 +94,9 @@ class AbstractPaymentServiceTest extends TestCase
         $this->assertEquals($response, $updatedTransaction->raw_response);
     }
 
-    protected function createTransaction(): \Mak8Tech\MobileWalletZm\Models\WalletTransaction
+    protected function createTransaction(): WalletTransaction
     {
-        return \Mak8Tech\MobileWalletZm\Models\WalletTransaction::create([
+        return WalletTransaction::create([
             'provider' => 'test-provider',
             'phone_number' => '0977123456',
             'amount' => 100.00,
