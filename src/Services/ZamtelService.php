@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
+use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
 use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
@@ -27,7 +28,12 @@ class ZamtelService extends AbstractPaymentService
     ) {
         parent::__construct($baseUrl, $apiKey, $apiSecret);
 
-        $this->environment = config('mobile_wallet.zamtel.environment', 'sandbox');
+        $this->environment = ProviderConfiguration::stringConfig('mobile_wallet.zamtel.environment', 'sandbox');
+    }
+
+    protected function environmentSettings(): array
+    {
+        return ['environment' => $this->environment];
     }
 
     /**
@@ -35,6 +41,8 @@ class ZamtelService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
+        $this->validateConfiguration();
+
         $response = $this->getHttpClient()->withBasicAuth($this->apiKey, $this->apiSecret)
             ->post("{$this->baseUrl}/auth/token", [
                 'grant_type' => 'client_credentials',
@@ -69,7 +77,7 @@ class ZamtelService extends AbstractPaymentService
         $payload = [
             'phone_number' => $phoneNumber,
             'amount' => (string) $amount,
-            'currency' => config('mobile_wallet.currency', 'ZMW'),
+            'currency' => $transaction->currency,
             'reference' => $transaction->transaction_id,
             'callback_url' => config('mobile_wallet.callback_url'),
             'narration' => $narration ?? "Payment of {$amount} ".config('mobile_wallet.currency', 'ZMW'),
@@ -122,6 +130,7 @@ class ZamtelService extends AbstractPaymentService
             throw new PaymentStatusException('Missing provider reference', $this->provider);
         }
 
+        $this->validateStatusCurrency($transaction);
         $accessToken = $this->authenticate();
 
         // Make API request

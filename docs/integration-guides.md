@@ -46,6 +46,8 @@ You will need the following credentials for MTN integration:
 
 ### Configuration
 
+> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel and Zamtel contracts remain unverified. See [provider capabilities and environment validation](provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
+
 Add the following to your `.env` file:
 
 ```
@@ -55,9 +57,11 @@ MTN_API_SECRET=your-mtn-api-secret
 MTN_COLLECTION_SUBSCRIPTION_KEY=your-mtn-collection-subscription-key
 MTN_DISBURSEMENT_SUBSCRIPTION_KEY=your-mtn-disbursement-subscription-key
 MTN_ENVIRONMENT=sandbox
+# Set only after confirming the sandbox collection subscription.
+MTN_COLLECTION_ENABLED=true
 ```
 
-Replace the placeholder values with your actual credentials. Change `MTN_ENVIRONMENT` to `production` when going live.
+Replace the placeholder values with your actual credentials. For Zambia production, change the host, environment, currency and credentials together as described in the provider configuration guide. Confirm merchant entitlement first.
 
 ### Webhook Setup
 
@@ -105,13 +109,14 @@ You will need the following credentials for Airtel integration:
 Add the following to your `.env` file:
 
 ```
-AIRTEL_API_BASE_URL=https://openapi.airtel.africa
+AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 AIRTEL_API_KEY=your-airtel-api-key
 AIRTEL_API_SECRET=your-airtel-api-secret
 AIRTEL_ENVIRONMENT=sandbox
+AIRTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
 ```
 
-Replace the placeholder values with your actual credentials. Change `AIRTEL_ENVIRONMENT` to `production` when going live.
+Replace the placeholder values with your actual credentials. For production, separately verify the endpoint, environment, currency, credentials and merchant contract. Do not reuse sandbox confirmation.
 
 ### Webhook Setup
 
@@ -157,13 +162,14 @@ You will need the following credentials for Zamtel integration:
 Add the following to your `.env` file:
 
 ```
-ZAMTEL_API_BASE_URL=https://api.zamtel.com/kwacha
+ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 ZAMTEL_API_KEY=your-zamtel-api-key
 ZAMTEL_API_SECRET=your-zamtel-api-secret
 ZAMTEL_ENVIRONMENT=sandbox
+ZAMTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
 ```
 
-Replace the placeholder values with your actual credentials. Change `ZAMTEL_ENVIRONMENT` to `production` when going live.
+Replace the placeholder values with your actual credentials. For production, separately verify the endpoint, environment, currency, credentials and merchant contract. Do not reuse sandbox confirmation.
 
 ### Webhook Setup
 
@@ -247,23 +253,27 @@ Update your `.env` file with production credentials:
 
 ```
 # MTN Production
-MTN_API_BASE_URL=https://api.mtn.com
+MTN_API_BASE_URL=https://proxy.momoapi.mtn.com
 MTN_API_KEY=your-production-mtn-api-key
 MTN_API_SECRET=your-production-mtn-api-secret
 MTN_COLLECTION_SUBSCRIPTION_KEY=your-production-mtn-collection-subscription-key
-MTN_ENVIRONMENT=production
+MTN_ENVIRONMENT=mtnzambia
+MOBILE_WALLET_CURRENCY=ZMW
+MTN_COLLECTION_ENABLED=true # only after production entitlement is confirmed
 
 # Airtel Production
-AIRTEL_API_BASE_URL=https://openapi.airtel.africa
+AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 AIRTEL_API_KEY=your-production-airtel-api-key
 AIRTEL_API_SECRET=your-production-airtel-api-secret
 AIRTEL_ENVIRONMENT=production
+AIRTEL_ENDPOINT_ENVIRONMENT= # set to production only after verifying the endpoint with the provider
 
 # Zamtel Production
-ZAMTEL_API_BASE_URL=https://api.zamtel.com/kwacha
+ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 ZAMTEL_API_KEY=your-production-zamtel-api-key
 ZAMTEL_API_SECRET=your-production-zamtel-api-secret
 ZAMTEL_ENVIRONMENT=production
+ZAMTEL_ENDPOINT_ENVIRONMENT= # set to production only after verifying the endpoint with the provider
 ```
 
 ### Monitoring and Maintenance

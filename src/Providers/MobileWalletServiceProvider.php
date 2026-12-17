@@ -4,8 +4,13 @@ namespace Mak8Tech\MobileWalletZm\Providers;
 
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Mak8Tech\MobileWalletZm\Capabilities\ProviderCapabilities;
+use Mak8Tech\MobileWalletZm\Commands\CapabilitiesCommand;
+use Mak8Tech\MobileWalletZm\Commands\DoctorCommand;
 use Mak8Tech\MobileWalletZm\Commands\InstallCommand;
+use Mak8Tech\MobileWalletZm\Commands\ProvidersCommand;
 use Mak8Tech\MobileWalletZm\Commands\ReconcileCommand;
+use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
 use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
 use Mak8Tech\MobileWalletZm\Http\Middleware\AuthorizeAdminOperations;
 use Mak8Tech\MobileWalletZm\Http\Middleware\RateLimitApiRequests;
@@ -35,30 +40,31 @@ class MobileWalletServiceProvider extends ServiceProvider
 
         // Register the main manager
         $this->app->singleton(MobileWalletManager::class);
+        $this->app->singleton(ProviderCapabilities::class);
         $this->app->alias(MobileWalletManager::class, 'mobile-wallet');
 
         // Register individual payment services
         $this->app->singleton(AirtelService::class, function ($app) {
             return new AirtelService(
-                config('mobile_wallet.airtel.base_url'),
-                config('mobile_wallet.airtel.api_key'),
-                config('mobile_wallet.airtel.api_secret')
+                ProviderConfiguration::stringConfig('mobile_wallet.airtel.base_url'),
+                ProviderConfiguration::stringConfig('mobile_wallet.airtel.api_key'),
+                ProviderConfiguration::stringConfig('mobile_wallet.airtel.api_secret')
             );
         });
 
         $this->app->singleton(MTNService::class, function ($app) {
             return new MTNService(
-                config('mobile_wallet.mtn.base_url'),
-                config('mobile_wallet.mtn.api_key'),
-                config('mobile_wallet.mtn.api_secret')
+                ProviderConfiguration::stringConfig('mobile_wallet.mtn.base_url'),
+                ProviderConfiguration::stringConfig('mobile_wallet.mtn.api_key'),
+                ProviderConfiguration::stringConfig('mobile_wallet.mtn.api_secret')
             );
         });
 
         $this->app->singleton(ZamtelService::class, function ($app) {
             return new ZamtelService(
-                config('mobile_wallet.zamtel.base_url'),
-                config('mobile_wallet.zamtel.api_key'),
-                config('mobile_wallet.zamtel.api_secret')
+                ProviderConfiguration::stringConfig('mobile_wallet.zamtel.base_url'),
+                ProviderConfiguration::stringConfig('mobile_wallet.zamtel.api_key'),
+                ProviderConfiguration::stringConfig('mobile_wallet.zamtel.api_secret')
             );
         });
 
@@ -141,6 +147,9 @@ class MobileWalletServiceProvider extends ServiceProvider
             $this->commands([
                 InstallCommand::class,
                 ReconcileCommand::class,
+                DoctorCommand::class,
+                ProvidersCommand::class,
+                CapabilitiesCommand::class,
             ]);
         }
     }

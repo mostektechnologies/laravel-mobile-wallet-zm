@@ -23,6 +23,7 @@ class ZamtelServiceTest extends TestCase
             'mobile_wallet.zamtel.api_secret' => 'test-api-secret',
             'mobile_wallet.zamtel.merchant_id' => 'test-merchant-id',
             'mobile_wallet.zamtel.environment' => 'sandbox',
+            'mobile_wallet.zamtel.endpoint_environment' => 'sandbox',
             'mobile_wallet.currency' => 'ZMW',
         ]);
 

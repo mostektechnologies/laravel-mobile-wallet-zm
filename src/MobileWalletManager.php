@@ -2,7 +2,12 @@
 
 namespace Mak8Tech\MobileWalletZm;
 
+use Closure;
 use Illuminate\Contracts\Foundation\Application;
+use Mak8Tech\MobileWalletZm\Capabilities\Capability;
+use Mak8Tech\MobileWalletZm\Capabilities\CapabilityReport;
+use Mak8Tech\MobileWalletZm\Capabilities\ProviderCapabilities;
+use Mak8Tech\MobileWalletZm\Contracts\PaymentProvider;
 use Mak8Tech\MobileWalletZm\Services\AirtelService;
 use Mak8Tech\MobileWalletZm\Services\MTNService;
 use Mak8Tech\MobileWalletZm\Services\ZamtelService;
@@ -24,6 +29,50 @@ class MobileWalletManager
      * The array of resolved providers.
      */
     protected array $providers = [];
+
+    /** @var array<string, Closure(Application): PaymentProvider> */
+    private array $extensions = [];
+
+    private const array BUILT_INS = [
+        'mtn' => MTNService::class,
+        'airtel' => AirtelService::class,
+        'zamtel' => ZamtelService::class,
+    ];
+
+    /** @return list<string> */
+    public function providers(): array
+    {
+        return array_keys(self::BUILT_INS + $this->extensions);
+    }
+
+    /** @param Closure(Application): PaymentProvider $factory
+     * @param  list<CapabilityReport>  $capabilities
+     */
+    public function extend(string $name, Closure $factory, array $capabilities = []): void
+    {
+        if (! preg_match('/^[a-z][a-z0-9_-]*$/D', $name) || in_array($name, $this->providers(), true)) {
+            throw new \InvalidArgumentException('Invalid or already registered provider name.');
+        }
+
+        $this->extensions[$name] = $factory;
+        $this->app->make(ProviderCapabilities::class)->register($name, $capabilities);
+    }
+
+    /** @return array<string, CapabilityReport> */
+    public function capabilities(?string $provider = null): array
+    {
+        $name = $provider ?? $this->getDefaultProvider();
+        if (! in_array($name, $this->providers(), true)) {
+            throw new \InvalidArgumentException('Unknown provider.');
+        }
+
+        return $this->app->make(ProviderCapabilities::class)->forProvider($name);
+    }
+
+    public function supports(Capability $capability, ?string $provider = null): bool
+    {
+        return $this->capabilities($provider)[$capability->value]->available();
+    }
 
     /**
      * Create a new mobile wallet manager instance.
@@ -73,16 +122,18 @@ class MobileWalletManager
      */
     protected function resolve(string $name): object
     {
-        $config = $this->app->make('config')->get("mobile_wallet.{$name}");
+        if (isset($this->extensions[$name])) {
+            return $this->resolveExtension($name);
+        }
 
-        $providerClass = match ($name) {
-            'mtn' => MTNService::class,
-            'airtel' => AirtelService::class,
-            'zamtel' => ZamtelService::class,
-            default => throw new \InvalidArgumentException("Provider [{$name}] is not supported."),
-        };
+        $providerClass = self::BUILT_INS[$name] ?? throw new \InvalidArgumentException("Provider [{$name}] is not supported.");
 
         return $this->app->make($providerClass);
+    }
+
+    private function resolveExtension(string $name): PaymentProvider
+    {
+        return ($this->extensions[$name])($this->app);
     }
 
     /**

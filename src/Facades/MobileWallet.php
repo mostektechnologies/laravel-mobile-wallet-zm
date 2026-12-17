@@ -9,6 +9,7 @@ use Mak8Tech\MobileWalletZm\MobileWalletManager;
  * @mixin MobileWalletManager
  *
  * @method static array requestPayment(string $phoneNumber, float $amount, ?string $reference = null, ?string $narration = null)
+ * @method static array requestPaymentOnce(string $key, string $phoneNumber, float $amount, ?string $reference = null, ?string $narration = null)
  * @method static array checkTransactionStatus(string $transactionId)
  */
 class MobileWallet extends Facade

@@ -22,7 +22,8 @@ class MTNServiceTest extends TestCase
             'mobile_wallet.mtn.api_key' => 'test-api-key',
             'mobile_wallet.mtn.api_secret' => 'test-api-secret',
             'mobile_wallet.mtn.collection_subscription_key' => 'test-subscription-key',
-            'mobile_wallet.mtn.environment' => 'sandbox',
+            'mobile_wallet.mtn.environment' => 'mtnzambia',
+            'mobile_wallet.mtn.endpoint_environment' => 'mtnzambia',
             'mobile_wallet.currency' => 'ZMW',
         ]);
 
@@ -85,7 +86,7 @@ class MTNServiceTest extends TestCase
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.mtn.com/collection/v1_0/requesttopay' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token' &&
-                   $request->header('X-Target-Environment')[0] === 'sandbox' &&
+                   $request->header('X-Target-Environment')[0] === 'mtnzambia' &&
                    $request->header('Ocp-Apim-Subscription-Key')[0] === 'test-subscription-key' &&
                    $request->hasHeader('X-Reference-Id') &&
                    $request['amount'] === '100' &&
@@ -151,7 +152,7 @@ class MTNServiceTest extends TestCase
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.mtn.com/collection/v1_0/requesttopay/test-provider-transaction-id' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token' &&
-                   $request->header('X-Target-Environment')[0] === 'sandbox' &&
+                   $request->header('X-Target-Environment')[0] === 'mtnzambia' &&
                    $request->header('Ocp-Apim-Subscription-Key')[0] === 'test-subscription-key';
         });
 
