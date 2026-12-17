@@ -131,6 +131,7 @@ class MTNServiceTest extends TestCase
                 'token_type' => 'Bearer',
             ], 200),
             'https://api.mtn.com/collection/v1_0/requesttopay/test-provider-transaction-id' => Http::response([
+                'externalId' => 'test-transaction-id',
                 'status' => 'SUCCESSFUL',
                 'amount' => '100',
                 'currency' => 'ZMW',
@@ -188,6 +189,16 @@ class MTNServiceTest extends TestCase
             'payeeNote' => 'REFERENCE123',
         ];
 
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push([
+                'externalId' => 'test-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'SUCCESSFUL',
+            ]);
+
         $response = $this->mtnService->processCallback($payload);
 
         $this->assertTrue($response['success']);
@@ -224,6 +235,16 @@ class MTNServiceTest extends TestCase
             'currency' => 'ZMW',
         ];
 
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push([
+                'externalId' => 'test-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'FAILED',
+            ]);
+
         $response = $this->mtnService->processCallback($payload);
 
         $this->assertTrue($response['success']);
@@ -233,6 +254,6 @@ class MTNServiceTest extends TestCase
         $transaction->refresh();
         $this->assertEquals('failed', $transaction->status);
         $this->assertNotNull($transaction->failed_at);
-        $this->assertEquals('Insufficient funds', $transaction->message);
+        $this->assertEquals('Provider declined collection', $transaction->message);
     }
 }

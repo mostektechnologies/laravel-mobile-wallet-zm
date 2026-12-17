@@ -11,6 +11,7 @@ class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
 
         Factory::guessFactoryNamesUsing(
             fn (string $modelName) => 'Mak8Tech\\MobileWalletZm\\Database\\Factories\\'.class_basename($modelName).'Factory'
@@ -30,12 +31,14 @@ class TestCase extends Orchestra
     public function getEnvironmentSetUp($app)
     {
         config()->set('database.default', 'testing');
+        config()->set('mobile_wallet.database.connection', 'testing');
 
         // Drop the table if it exists before creating it
         $app['db']->connection()->getSchemaBuilder()->dropIfExists(config('mobile_wallet.database.table', 'mobile_wallet_transactions'));
 
         $migration = include __DIR__.'/../database/migrations/create_mobile_wallet_transactions_table.php';
         $migration->up();
+        (require __DIR__.'/../database/migrations/upgrade_mobile_wallet_collections.php')->up();
     }
 
     // Remove the setupDatabase method as it's causing duplicate migrations

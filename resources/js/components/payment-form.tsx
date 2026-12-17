@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import axios from "axios";
 
 interface PaymentFormProps {
+    reference: string;
     amount?: number;
     onSuccess?: (data: any) => void;
     onError?: (error: any) => void;
@@ -12,6 +13,7 @@ interface PaymentFormProps {
 }
 
 const PaymentForm: React.FC<PaymentFormProps> = ({
+    reference,
     amount,
     onSuccess,
     onError,
@@ -36,12 +38,19 @@ const PaymentForm: React.FC<PaymentFormProps> = ({
 
         try {
             const response = await axios.post("/api/mobile-wallet/payment", {
+                reference,
                 phone_number: phoneNumber,
                 amount: parseFloat(paymentAmount),
                 provider: provider,
             });
 
-            setSuccess("Payment initiated successfully!");
+            if (response.data.status === "failed") {
+                setError("Payment failed.");
+                setLoading(false);
+                onError?.(response.data);
+                return;
+            }
+            setSuccess(response.data.replayed ? "Existing payment retrieved." : "Payment initiated successfully!");
             setLoading(false);
 
             if (onSuccess) {

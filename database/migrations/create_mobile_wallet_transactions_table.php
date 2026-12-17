@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create(config('mobile_wallet.database.table', 'mobile_wallet_transactions'), function (Blueprint $table) {
+        Schema::connection(config('mobile_wallet.database.connection'))->create(config('mobile_wallet.database.table', 'mobile_wallet_transactions'), function (Blueprint $table) {
             $table->id();
             $table->uuid('transaction_id')->unique();
             $table->string('provider')->index(); // mtn, airtel, zamtel
@@ -48,6 +48,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists(config('mobile_wallet.database.table', 'mobile_wallet_transactions'));
+        Schema::connection(config('mobile_wallet.database.connection'))->dropIfExists(config('mobile_wallet.database.table', 'mobile_wallet_transactions'));
     }
 };

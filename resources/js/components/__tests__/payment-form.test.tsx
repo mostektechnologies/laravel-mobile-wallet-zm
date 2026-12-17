@@ -18,7 +18,7 @@ describe('PaymentForm', () => {
   });
 
   test('renders payment form with default values', () => {
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Verify title is rendered
     expect(screen.getByText('Mobile Money Payment')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('PaymentForm', () => {
       { id: "custom2", name: "Custom Provider 2" }
     ];
     
-    render(<PaymentForm providers={customProviders} />);
+    render(<PaymentForm reference="fixture-order" providers={customProviders} />);
     
     // Check if custom providers are in the select box
     expect(screen.getByText('Custom Provider 1')).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('PaymentForm', () => {
   });
 
   test('disables amount field when amount prop is provided', () => {
-    render(<PaymentForm amount={100} />);
+    render(<PaymentForm reference="fixture-order" amount={100} />);
     
     const amountInput = screen.getByLabelText(/Amount/i) as HTMLInputElement;
     expect(amountInput.value).toBe('100');
@@ -61,7 +61,7 @@ describe('PaymentForm', () => {
 
   test('allows input for phone number and amount', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     const phoneInput = screen.getByLabelText(/Phone Number/i);
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -78,7 +78,7 @@ describe('PaymentForm', () => {
     mockAxios.post.mockImplementation(() => new Promise(() => {}));
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     const phoneInput = screen.getByLabelText(/Phone Number/i);
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -107,7 +107,7 @@ describe('PaymentForm', () => {
     const onSuccessMock = vi.fn();
     const user = userEvent.setup();
     
-    render(<PaymentForm onSuccess={onSuccessMock} />);
+    render(<PaymentForm reference="fixture-order" onSuccess={onSuccessMock} />);
     
     const phoneInput = screen.getByLabelText(/Phone Number/i);
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -127,6 +127,7 @@ describe('PaymentForm', () => {
     
     // Check if axios was called with correct data
     expect(mockAxios.post).toHaveBeenCalledWith('/api/mobile-wallet/payment', {
+      reference: 'fixture-order',
       phone_number: '0977123456',
       amount: 100,
       provider: 'mtn'
@@ -147,7 +148,7 @@ describe('PaymentForm', () => {
     const onErrorMock = vi.fn();
     const user = userEvent.setup();
     
-    render(<PaymentForm onError={onErrorMock} />);
+    render(<PaymentForm reference="fixture-order" onError={onErrorMock} />);
     
     const phoneInput = screen.getByLabelText(/Phone Number/i);
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -171,7 +172,7 @@ describe('PaymentForm', () => {
     
     const user = userEvent.setup();
     
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     const phoneInput = screen.getByLabelText(/Phone Number/i);
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -189,7 +190,7 @@ describe('PaymentForm', () => {
 
   test('changes provider selection', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     const providerSelect = screen.getByLabelText(/Payment Provider/i);
     

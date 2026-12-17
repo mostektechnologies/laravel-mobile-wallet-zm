@@ -2,7 +2,6 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
@@ -42,7 +41,7 @@ class MTNService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
-        $response = Http::withHeaders([
+        $response = $this->getHttpClient()->withHeaders([
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
         ])->withBasicAuth($this->apiKey, $this->apiSecret)
             ->post("{$this->baseUrl}/collection/token/", [
@@ -60,28 +59,22 @@ class MTNService extends AbstractPaymentService
 
         $this->logInfo('Successfully authenticated with MTN MoMo');
 
+        if (! is_string($data['access_token'] ?? null) || trim($data['access_token']) === '') {
+            $this->handleAuthenticationException('Missing access token', $response);
+        }
+
         return $data['access_token'];
     }
 
     /**
      * Request a payment from a mobile money subscriber.
      */
-    public function requestPayment(
-        string $phoneNumber,
-        float $amount,
-        ?string $reference = null,
-        ?string $narration = null
-    ): array {
-        // Create a transaction record
-        $transaction = $this->createTransaction(
-            $phoneNumber,
-            $amount,
-            $reference,
-            $narration
-        );
-
-        // Format phone number
-        $phoneNumber = $this->formatPhoneNumber($phoneNumber);
+    protected function submitCollection(Transaction $transaction): array
+    {
+        $phoneNumber = $this->formatPhoneNumber($transaction->phone_number);
+        $amount = (float) $transaction->amount;
+        $reference = $transaction->reference;
+        $narration = $transaction->narration;
 
         // Get authentication token
         $accessToken = $this->authenticate();
@@ -104,18 +97,28 @@ class MTNService extends AbstractPaymentService
 
         // Update transaction with request data
         $transaction->update([
+            'provider_transaction_id' => $externalTransactionId,
             'raw_request' => $payload,
         ]);
 
-        // Make API request
-        $response = Http::withHeaders([
+        $headers = [
             'Authorization' => "Bearer {$accessToken}",
             'X-Reference-Id' => $externalTransactionId,
             'X-Target-Environment' => $this->environment,
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
-        ])->post("{$this->baseUrl}/collection/v1_0/requesttopay", $payload);
+        ];
+        $callback = config('mobile_wallet.mtn.callback_url');
+        if ($callback) {
+            if (! filter_var($callback, FILTER_VALIDATE_URL) || parse_url($callback, PHP_URL_SCHEME) !== 'https') {
+                throw new \InvalidArgumentException('An HTTPS MTN callback URL is required.');
+            }
+            $headers['X-Callback-Url'] = $callback;
+        }
 
-        if (! $response->successful()) {
+        $response = $this->getHttpClient()->withHeaders($headers)
+            ->post("{$this->baseUrl}/collection/v1_0/requesttopay", $payload);
+
+        if ($response->status() !== 202) {
             $this->handlePaymentRequestException(
                 'MTN MoMo payment request failed',
                 $response,
@@ -150,11 +153,14 @@ class MTNService extends AbstractPaymentService
             ->where('provider', $this->provider)
             ->firstOrFail();
 
-        // Get authentication token
+        if (! is_string($transaction->provider_transaction_id) || $transaction->provider_transaction_id === '') {
+            throw new \Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException('Missing provider reference', $this->provider);
+        }
+
         $accessToken = $this->authenticate();
 
         // Make API request
-        $response = Http::withHeaders([
+        $response = $this->getHttpClient()->withHeaders([
             'Authorization' => "Bearer {$accessToken}",
             'X-Target-Environment' => $this->environment,
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
@@ -169,77 +175,16 @@ class MTNService extends AbstractPaymentService
 
         $result = $response->json();
 
-        // Update transaction status based on response
-        if (isset($result['status'])) {
-            switch (strtolower($result['status'])) {
-                case 'successful':
-                    $transaction->markAsPaid($transaction->provider_transaction_id);
-                    break;
-                case 'failed':
-                    $transaction->markAsFailed($result['reason'] ?? 'Payment failed');
-                    break;
-            }
-        }
-
-        // Update transaction with response
-        $this->updateTransactionWithResponse($transaction, $result);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-            'details' => $result,
-        ];
+        $result = is_array($result) ? $result : [];
+        return $this->applyVerifiedStatus($transaction, $result, $result['externalId'] ?? null, ['successful']);
     }
 
-    /**
-     * Process a callback/webhook from MTN.
-     */
     public function processCallback(array $payload): array
     {
-        // Extract the transaction details from the payload
-        $externalTransactionId = $payload['referenceId'] ?? null;
-        $status = $payload['status'] ?? null;
-
-        if (! $externalTransactionId || ! $status) {
-            $this->handleWebhookException(
-                'Invalid payload: missing referenceId or status',
-                $payload
-            );
+        if (isset($payload['externalId'])) {
+            return $this->verifyNotification('transaction_id', $payload['externalId']);
         }
 
-        // Find the transaction
-        $transaction = Transaction::where('provider_transaction_id', $externalTransactionId)
-            ->where('provider', $this->provider)
-            ->first();
-
-        if (! $transaction) {
-            $this->handleInvalidTransactionException(
-                'Transaction not found for the given referenceId',
-                ['referenceId' => $externalTransactionId]
-            );
-        }
-
-        // Update transaction status based on the callback
-        switch (strtolower($status)) {
-            case 'successful':
-            case 'completed':
-                $transaction->markAsPaid();
-                break;
-            case 'failed':
-            case 'cancelled':
-            case 'rejected':
-                $transaction->markAsFailed($payload['reason'] ?? 'Payment failed');
-                break;
-        }
-
-        // Update transaction with callback data
-        $this->updateTransactionWithResponse($transaction, $payload);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-        ];
+        return $this->verifyNotification('provider_transaction_id', $payload['referenceId'] ?? null);
     }
 }

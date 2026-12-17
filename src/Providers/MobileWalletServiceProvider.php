@@ -140,6 +140,7 @@ class MobileWalletServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 InstallCommand::class,
+                \Mak8Tech\MobileWalletZm\Commands\ReconcileCommand::class,
             ]);
         }
     }

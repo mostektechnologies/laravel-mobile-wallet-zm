@@ -2,7 +2,6 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
-use Illuminate\Support\Facades\Http;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
 class ZamtelService extends AbstractPaymentService
@@ -35,16 +34,20 @@ class ZamtelService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
-        $response = Http::withBasicAuth($this->apiKey, $this->apiSecret)
+        $response = $this->getHttpClient()->withBasicAuth($this->apiKey, $this->apiSecret)
             ->post("{$this->baseUrl}/auth/token", [
                 'grant_type' => 'client_credentials',
             ]);
 
         if (! $response->successful()) {
-            throw new \Exception('Zamtel Kwacha authentication failed: '.$response->body());
+            $this->handleAuthenticationException('Authentication failed', $response);
         }
 
         $data = $response->json();
+
+        if (! is_string($data['access_token'] ?? null) || trim($data['access_token']) === '') {
+            $this->handleAuthenticationException('Missing access token', $response);
+        }
 
         return $data['access_token'];
     }
@@ -52,22 +55,11 @@ class ZamtelService extends AbstractPaymentService
     /**
      * Request a payment from a mobile money subscriber.
      */
-    public function requestPayment(
-        string $phoneNumber,
-        float $amount,
-        ?string $reference = null,
-        ?string $narration = null
-    ): array {
-        // Create a transaction record
-        $transaction = $this->createTransaction(
-            $phoneNumber,
-            $amount,
-            $reference,
-            $narration
-        );
-
-        // Format phone number
-        $phoneNumber = $this->formatPhoneNumber($phoneNumber);
+    protected function submitCollection(Transaction $transaction): array
+    {
+        $phoneNumber = $this->formatPhoneNumber($transaction->phone_number);
+        $amount = (float) $transaction->amount;
+        $narration = $transaction->narration;
 
         // Get authentication token
         $accessToken = $this->authenticate();
@@ -88,17 +80,18 @@ class ZamtelService extends AbstractPaymentService
         ]);
 
         // Make API request
-        $response = Http::withToken($accessToken)
+        $response = $this->getHttpClient()->withToken($accessToken)
             ->post("{$this->baseUrl}/payments/request", $payload);
 
         if (! $response->successful()) {
-            // Mark transaction as failed
-            $transaction->markAsFailed($response->body());
-
-            throw new \Exception('Zamtel Kwacha payment request failed: '.$response->body());
+            $this->handlePaymentRequestException('Collection submission failed', $response, $transaction);
         }
 
         $result = $response->json();
+
+        if (! is_string($result['transaction_id'] ?? null) || trim($result['transaction_id']) === '') {
+            $this->handlePaymentRequestException('Missing collection reference', $response, $transaction);
+        }
 
         // Update transaction with provider ID
         $transaction->update([
@@ -124,95 +117,28 @@ class ZamtelService extends AbstractPaymentService
             ->where('provider', $this->provider)
             ->firstOrFail();
 
-        // Get authentication token
+        if (! is_string($transaction->provider_transaction_id) || $transaction->provider_transaction_id === '') {
+            throw new \Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException('Missing provider reference', $this->provider);
+        }
+
         $accessToken = $this->authenticate();
 
         // Make API request
-        $response = Http::withToken($accessToken)
+        $response = $this->getHttpClient()->withToken($accessToken)
             ->get("{$this->baseUrl}/payments/status/{$transaction->provider_transaction_id}");
 
         if (! $response->successful()) {
-            throw new \Exception('Zamtel Kwacha status check failed: '.$response->body());
+            $this->handlePaymentStatusException('Status enquiry failed', $response);
         }
 
         $result = $response->json();
 
-        // Update transaction status based on response
-        if (isset($result['status'])) {
-            switch (strtolower($result['status'])) {
-                case 'success':
-                case 'successful':
-                case 'completed':
-                    $transaction->markAsPaid($transaction->provider_transaction_id);
-                    break;
-                case 'failed':
-                case 'cancelled':
-                case 'rejected':
-                    $transaction->markAsFailed($result['reason'] ?? 'Payment failed');
-                    break;
-            }
-        }
-
-        // Update transaction with response
-        $this->updateTransactionWithResponse($transaction, $result);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-            'details' => $result,
-        ];
+        $result = is_array($result) ? $result : [];
+        return $this->applyVerifiedStatus($transaction, $result, $result['transaction_id'] ?? null, ['successful', 'completed']);
     }
 
-    /**
-     * Process a callback/webhook from Zamtel.
-     */
     public function processCallback(array $payload): array
     {
-        // Extract the transaction details from the payload
-        $transactionId = $payload['transaction_id'] ?? null;
-        $status = $payload['status'] ?? null;
-
-        if (! $transactionId || ! $status) {
-            return [
-                'success' => false,
-                'message' => 'Invalid payload',
-            ];
-        }
-
-        // Find the transaction
-        $transaction = Transaction::where('provider_transaction_id', $transactionId)
-            ->where('provider', $this->provider)
-            ->first();
-
-        if (! $transaction) {
-            return [
-                'success' => false,
-                'message' => 'Transaction not found',
-            ];
-        }
-
-        // Update transaction status based on the callback
-        switch (strtolower($status)) {
-            case 'success':
-            case 'successful':
-            case 'completed':
-                $transaction->markAsPaid();
-                break;
-            case 'failed':
-            case 'cancelled':
-            case 'rejected':
-                $transaction->markAsFailed($payload['reason'] ?? 'Payment failed');
-                break;
-        }
-
-        // Update transaction with callback data
-        $this->updateTransactionWithResponse($transaction, $payload);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-        ];
+        return $this->verifyNotification('provider_transaction_id', $payload['transaction_id'] ?? null);
     }
 }

@@ -75,20 +75,11 @@ class AdminController extends Controller
     {
         // Validate the request
         $request->validate([
-            'status' => 'sometimes|required|in:pending,paid,failed',
+            'status' => 'prohibited',
             'message' => 'sometimes|nullable|string',
         ]);
 
-        // Update the transaction
-        $transaction->update($request->only(['status', 'message']));
-
-        if ($request->status === 'paid' && ! $transaction->paid_at) {
-            $transaction->paid_at = now();
-            $transaction->save();
-        } elseif ($request->status === 'failed' && ! $transaction->failed_at) {
-            $transaction->failed_at = now();
-            $transaction->save();
-        }
+        $transaction->update($request->only(['message']));
 
         if ($request->expectsJson()) {
             return response()->json([

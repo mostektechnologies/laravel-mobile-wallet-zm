@@ -39,8 +39,8 @@ class RateLimitApiRequests
         $key = $prefix.':'.$this->resolveRequestSignature($request);
 
         // Get rate limit configuration
-        $maxAttempts = Config::get('mobile-wallet-zm.rate_limits.'.$prefix, 60);
-        $decaySeconds = Config::get('mobile-wallet-zm.rate_limit_decay_minutes', 1) * 60;
+        $maxAttempts = Config::get('mobile_wallet.rate_limits.'.$prefix, 60);
+        $decaySeconds = Config::get('mobile_wallet.rate_limit_decay_minutes', 1) * 60;
 
         if ($this->limiter->tooManyAttempts($key, $maxAttempts)) {
             return $this->buildRateLimitResponse($key, $maxAttempts);
@@ -85,7 +85,7 @@ class RateLimitApiRequests
         return new JsonResponse([
             'error' => 'Too Many Attempts',
             'message' => 'Too many requests. Please try again in '.ceil($seconds / 60).' minutes.',
-        ], Response::HTTP_TOO_MANY_REQUESTS);
+        ], Response::HTTP_TOO_MANY_REQUESTS, ['Retry-After' => (string) $seconds]);
     }
 
     /**
@@ -115,6 +115,6 @@ class RateLimitApiRequests
      */
     protected function calculateRemainingAttempts($key, $maxAttempts)
     {
-        return $maxAttempts - $this->limiter->attempts($key) + 1;
+        return max(0, $maxAttempts - $this->limiter->attempts($key));
     }
 }

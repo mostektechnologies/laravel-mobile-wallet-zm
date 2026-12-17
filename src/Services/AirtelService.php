@@ -2,7 +2,6 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
@@ -36,7 +35,7 @@ class AirtelService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
-        $response = Http::withBasicAuth($this->apiKey, $this->apiSecret)
+        $response = $this->getHttpClient()->withBasicAuth($this->apiKey, $this->apiSecret)
             ->post("{$this->baseUrl}/auth/oauth2/token", [
                 'grant_type' => 'client_credentials',
                 'client_id' => $this->apiKey,
@@ -44,10 +43,14 @@ class AirtelService extends AbstractPaymentService
             ]);
 
         if (! $response->successful()) {
-            throw new \Exception('Airtel Money authentication failed: '.$response->body());
+            $this->handleAuthenticationException('Authentication failed', $response);
         }
 
         $data = $response->json();
+
+        if (! is_string($data['access_token'] ?? null) || trim($data['access_token']) === '') {
+            $this->handleAuthenticationException('Missing access token', $response);
+        }
 
         return $data['access_token'];
     }
@@ -55,22 +58,10 @@ class AirtelService extends AbstractPaymentService
     /**
      * Request a payment from a mobile money subscriber.
      */
-    public function requestPayment(
-        string $phoneNumber,
-        float $amount,
-        ?string $reference = null,
-        ?string $narration = null
-    ): array {
-        // Create a transaction record
-        $transaction = $this->createTransaction(
-            $phoneNumber,
-            $amount,
-            $reference,
-            $narration
-        );
-
-        // Format phone number
-        $phoneNumber = $this->formatPhoneNumber($phoneNumber);
+    protected function submitCollection(Transaction $transaction): array
+    {
+        $phoneNumber = $this->formatPhoneNumber($transaction->phone_number);
+        $amount = (float) $transaction->amount;
 
         // Get authentication token
         $accessToken = $this->authenticate();
@@ -93,37 +84,27 @@ class AirtelService extends AbstractPaymentService
 
         // Update transaction with request data
         $transaction->update([
+            'provider_transaction_id' => $payload['transaction']['id'],
             'raw_request' => $payload,
         ]);
 
         // Make API request
-        $response = Http::withToken($accessToken)
+        $response = $this->getHttpClient()->withToken($accessToken)
             ->post("{$this->baseUrl}/merchant/v1/payments/", $payload);
 
         if (! $response->successful()) {
-            // Mark transaction as failed
-            $transaction->markAsFailed($response->body());
-
-            throw new \Exception('Airtel Money payment request failed: '.$response->body());
+            $this->handlePaymentRequestException('Collection submission failed', $response, $transaction);
         }
 
         $result = $response->json();
 
-        // Update transaction with provider ID
-        $transaction->update([
-            'provider_transaction_id' => $result['transaction']['id'] ?? null,
-            'raw_response' => $result,
-        ]);
-
-        // Check if we need to automatically update the status
-        if (isset($result['status']) && strtolower($result['status']) === 'success') {
-            $transaction->markAsPaid($result['transaction']['id'] ?? null);
-        }
+        // An accepted submission is never proof of payment.
+        $transaction->update(['raw_response' => $result]);
 
         return [
             'success' => true,
             'transaction_id' => $transaction->transaction_id,
-            'provider_transaction_id' => $result['transaction']['id'] ?? null,
+            'provider_transaction_id' => $transaction->provider_transaction_id,
             'status' => $transaction->status,
         ];
     }
@@ -138,95 +119,31 @@ class AirtelService extends AbstractPaymentService
             ->where('provider', $this->provider)
             ->firstOrFail();
 
-        // Get authentication token
+        if (! is_string($transaction->provider_transaction_id) || $transaction->provider_transaction_id === '') {
+            throw new \Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException('Missing provider reference', $this->provider);
+        }
+
         $accessToken = $this->authenticate();
 
         // Make API request
-        $response = Http::withToken($accessToken)
+        $response = $this->getHttpClient()->withToken($accessToken)
             ->get("{$this->baseUrl}/standard/v1/payments/{$transaction->provider_transaction_id}");
 
         if (! $response->successful()) {
-            throw new \Exception('Airtel Money status check failed: '.$response->body());
+            $this->handlePaymentStatusException('Status enquiry failed', $response);
         }
 
         $result = $response->json();
 
-        // Update transaction status based on response
-        if (isset($result['status'])) {
-            switch (strtolower($result['status'])) {
-                case 'success':
-                case 'successful':
-                case 'completed':
-                    $transaction->markAsPaid($transaction->provider_transaction_id);
-                    break;
-                case 'failed':
-                case 'cancelled':
-                case 'rejected':
-                    $transaction->markAsFailed($result['reason'] ?? 'Payment failed');
-                    break;
-            }
-        }
+        $result = is_array($result) ? $result : [];
+        $payment = $result['data']['transaction'] ?? $result['transaction'] ?? [];
+        $payment = is_array($payment) ? $payment : [];
 
-        // Update transaction with response
-        $this->updateTransactionWithResponse($transaction, $result);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-            'details' => $result,
-        ];
+        return $this->applyVerifiedStatus($transaction, $payment, $payment['id'] ?? null, ['successful', 'completed']);
     }
 
-    /**
-     * Process a callback/webhook from Airtel.
-     */
     public function processCallback(array $payload): array
     {
-        // Extract the transaction details from the payload
-        $transactionId = $payload['transaction']['id'] ?? null;
-        $status = $payload['status'] ?? null;
-
-        if (! $transactionId || ! $status) {
-            return [
-                'success' => false,
-                'message' => 'Invalid payload',
-            ];
-        }
-
-        // Find the transaction
-        $transaction = Transaction::where('provider_transaction_id', $transactionId)
-            ->where('provider', $this->provider)
-            ->first();
-
-        if (! $transaction) {
-            return [
-                'success' => false,
-                'message' => 'Transaction not found',
-            ];
-        }
-
-        // Update transaction status based on the callback
-        switch (strtolower($status)) {
-            case 'success':
-            case 'successful':
-            case 'completed':
-                $transaction->markAsPaid();
-                break;
-            case 'failed':
-            case 'cancelled':
-            case 'rejected':
-                $transaction->markAsFailed($payload['reason'] ?? 'Payment failed');
-                break;
-        }
-
-        // Update transaction with callback data
-        $this->updateTransactionWithResponse($transaction, $payload);
-
-        return [
-            'success' => true,
-            'transaction_id' => $transaction->transaction_id,
-            'status' => $transaction->status,
-        ];
+        return $this->verifyNotification('provider_transaction_id', $payload['transaction']['id'] ?? null);
     }
 }

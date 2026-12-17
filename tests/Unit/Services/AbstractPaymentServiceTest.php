@@ -86,9 +86,9 @@ class AbstractPaymentServiceTest extends TestCase
         $reflectionMethod->setAccessible(true);
 
         $response = ['status' => 'success', 'message' => 'Payment successful'];
-        $updatedTransaction = $reflectionMethod->invoke($this->service, $transaction, $response, 'paid');
+        $updatedTransaction = $reflectionMethod->invoke($this->service, $transaction, $response);
 
-        $this->assertEquals('paid', $updatedTransaction->status);
+        $this->assertEquals('pending', $updatedTransaction->status);
         $this->assertEquals($response, $updatedTransaction->raw_response);
     }
 

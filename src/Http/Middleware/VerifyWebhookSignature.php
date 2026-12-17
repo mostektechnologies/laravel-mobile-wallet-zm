@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
-use Mak8Tech\MobileWalletZm\Exceptions\WebhookException;
 use Symfony\Component\HttpFoundation\Response;
 
 class VerifyWebhookSignature
@@ -30,7 +29,7 @@ class VerifyWebhookSignature
             $verifier = App::makeWith(SignatureVerifier::class, ['provider' => $provider]);
 
             if (! $verifier->verifySignature($request)) {
-                throw new WebhookException('Invalid webhook signature', 403);
+                return response()->json(['error' => 'Invalid webhook signature'], 403);
             }
         }
 

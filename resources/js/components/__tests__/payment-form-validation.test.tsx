@@ -16,7 +16,7 @@ describe('PaymentForm Validation', () => {
 
   test('validates required phone number field', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Submit form without phone number
     const amountInput = screen.getByLabelText(/Amount/i);
@@ -33,7 +33,7 @@ describe('PaymentForm Validation', () => {
 
   test('validates required amount field', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Submit form without amount
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -50,7 +50,7 @@ describe('PaymentForm Validation', () => {
 
   test('validates minimum amount value', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Try to submit with amount less than 1
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -68,7 +68,7 @@ describe('PaymentForm Validation', () => {
 
   test('prevents submission when form is invalid', async () => {
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Try to submit without any data
     const submitButton = screen.getByRole('button', { name: /Pay Now/i });
@@ -82,7 +82,7 @@ describe('PaymentForm Validation', () => {
     mockAxios.post.mockResolvedValueOnce({ data: { success: true } });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form completely
     const phoneInput = screen.getByLabelText(/Phone Number/i);

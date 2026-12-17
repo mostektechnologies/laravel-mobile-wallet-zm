@@ -7,7 +7,7 @@ use Mak8Tech\MobileWalletZm\Http\Middleware\VerifyWebhook;
 
 // Public routes for webhooks
 Route::middleware(['rate.limit:webhook', VerifyWebhook::class])->group(function () {
-    Route::post('api/mobile-wallet/webhook/mtn', [WebhookController::class, 'handleMTN'])
+    Route::match(['put', 'post'], 'api/mobile-wallet/webhook/mtn', [WebhookController::class, 'handleMTN'])
         ->name('mobile-wallet.webhook.mtn')
         ->middleware('verify.webhook.signature:mtn');
 
@@ -21,13 +21,13 @@ Route::middleware(['rate.limit:webhook', VerifyWebhook::class])->group(function 
 });
 
 // Payment routes with CSRF protection
-Route::middleware(['rate.limit:payment', 'mobile-wallet.csrf'])->group(function () {
+Route::middleware(['web', 'auth', 'rate.limit:payment'])->group(function () {
     Route::post('api/mobile-wallet/payment', [MobileWalletController::class, 'initiatePayment'])
         ->name('mobile-wallet.payment.initiate');
 });
 
 // Status check routes
-Route::middleware(['rate.limit:status', 'mobile-wallet.csrf'])->group(function () {
+Route::middleware(['web', 'auth', 'rate.limit:status'])->group(function () {
     Route::get('api/mobile-wallet/payment/{transactionId}/status', [MobileWalletController::class, 'checkStatus'])
         ->name('mobile-wallet.payment.status');
 });

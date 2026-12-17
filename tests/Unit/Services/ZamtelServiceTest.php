@@ -37,7 +37,7 @@ class ZamtelServiceTest extends TestCase
     {
         // Mock the HTTP response for authentication
         Http::fake([
-            'https://api.zamtel.com/oauth/token' => Http::response([
+            'https://api.zamtel.com/auth/token' => Http::response([
                 'access_token' => 'test-access-token',
                 'expires_in' => 3600,
                 'token_type' => 'Bearer',
@@ -48,7 +48,7 @@ class ZamtelServiceTest extends TestCase
 
         // Verify the request was sent with the correct headers and data
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.zamtel.com/oauth/token' &&
+            return $request->url() === 'https://api.zamtel.com/auth/token' &&
                    $request->hasHeader('Authorization') &&
                    $request['grant_type'] === 'client_credentials';
         });
@@ -60,14 +60,14 @@ class ZamtelServiceTest extends TestCase
     {
         // Mock the HTTP responses for authentication and payment request
         Http::fake([
-            'https://api.zamtel.com/oauth/token' => Http::response([
+            'https://api.zamtel.com/auth/token' => Http::response([
                 'access_token' => 'test-access-token',
                 'expires_in' => 3600,
                 'token_type' => 'Bearer',
             ], 200),
-            'https://api.zamtel.com/api/payment/request' => Http::response([
+            'https://api.zamtel.com/payments/request' => Http::response([
                 'status' => 'SUCCESS',
-                'transactionId' => 'test-provider-transaction-id',
+                'transaction_id' => 'test-provider-transaction-id',
                 'message' => 'Payment request initiated',
             ], 200),
         ]);
@@ -81,17 +81,16 @@ class ZamtelServiceTest extends TestCase
 
         // Verify the authentication request
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.zamtel.com/oauth/token';
+            return $request->url() === 'https://api.zamtel.com/auth/token';
         });
 
         // Verify the payment request was sent with the correct data
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.zamtel.com/api/payment/request' &&
+            return $request->url() === 'https://api.zamtel.com/payments/request' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token' &&
-                   $request['merchantId'] === 'test-merchant-id' &&
-                   $request['reference'] === 'REFERENCE123' &&
-                   $request['phoneNumber'] === '260977123456' &&
-                   $request['amount'] === 100.00 &&
+                   $request['reference'] === WalletTransaction::sole()->transaction_id &&
+                   $request['phone_number'] === '260977123456' &&
+                   $request['amount'] === '100' &&
                    $request['currency'] === 'ZMW';
         });
 
@@ -127,15 +126,14 @@ class ZamtelServiceTest extends TestCase
 
         // Mock the HTTP responses
         Http::fake([
-            'https://api.zamtel.com/oauth/token' => Http::response([
+            'https://api.zamtel.com/auth/token' => Http::response([
                 'access_token' => 'test-access-token',
                 'expires_in' => 3600,
                 'token_type' => 'Bearer',
             ], 200),
-            'https://api.zamtel.com/api/payment/status/test-provider-transaction-id' => Http::response([
-                'status' => 'SUCCESS',
-                'transactionId' => 'test-provider-transaction-id',
-                'transactionStatus' => 'COMPLETED',
+            'https://api.zamtel.com/payments/status/test-provider-transaction-id' => Http::response([
+                'status' => 'COMPLETED',
+                'transaction_id' => 'test-provider-transaction-id',
                 'amount' => 100.00,
                 'currency' => 'ZMW',
             ], 200),
@@ -145,12 +143,12 @@ class ZamtelServiceTest extends TestCase
 
         // Verify the authentication request
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.zamtel.com/oauth/token';
+            return $request->url() === 'https://api.zamtel.com/auth/token';
         });
 
         // Verify the status check request
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.zamtel.com/api/payment/status/test-provider-transaction-id' &&
+            return $request->url() === 'https://api.zamtel.com/payments/status/test-provider-transaction-id' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token';
         });
 
@@ -180,12 +178,22 @@ class ZamtelServiceTest extends TestCase
 
         // Prepare callback payload
         $payload = [
-            'transactionId' => 'test-provider-transaction-id',
+            'transaction_id' => 'test-provider-transaction-id',
             'status' => 'COMPLETED',
             'amount' => 100.00,
             'currency' => 'ZMW',
             'reference' => 'REFERENCE123',
         ];
+
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push([
+                'transaction_id' => 'test-provider-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'SUCCESSFUL',
+            ]);
 
         $response = $this->zamtelService->processCallback($payload);
 
@@ -216,13 +224,23 @@ class ZamtelServiceTest extends TestCase
 
         // Prepare callback payload
         $payload = [
-            'transactionId' => 'test-provider-transaction-id',
+            'transaction_id' => 'test-provider-transaction-id',
             'status' => 'FAILED',
             'errorMessage' => 'Insufficient funds',
             'amount' => 100.00,
             'currency' => 'ZMW',
             'reference' => 'REFERENCE123',
         ];
+
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push([
+                'transaction_id' => 'test-provider-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'FAILED',
+            ]);
 
         $response = $this->zamtelService->processCallback($payload);
 
@@ -233,6 +251,6 @@ class ZamtelServiceTest extends TestCase
         $transaction->refresh();
         $this->assertEquals('failed', $transaction->status);
         $this->assertNotNull($transaction->failed_at);
-        $this->assertEquals('Insufficient funds', $transaction->message);
+        $this->assertEquals('Provider declined collection', $transaction->message);
     }
 }

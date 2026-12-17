@@ -90,11 +90,11 @@ class AirtelServiceTest extends TestCase
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.airtel.com/merchant/v1/payments/' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token' &&
-                   $request['reference'] === 'REFERENCE123' &&
+                   $request['reference'] === WalletTransaction::sole()->transaction_id &&
                    $request['subscriber']['country'] === 'ZM' &&
                    $request['subscriber']['currency'] === 'ZMW' &&
                    $request['subscriber']['msisdn'] === '260977123456' &&
-                   $request['transaction']['amount'] === 100.00;
+                   (float) $request['transaction']['amount'] === 100.00;
         });
 
         $this->assertTrue($response['success']);
@@ -193,6 +193,16 @@ class AirtelServiceTest extends TestCase
             'status' => 'SUCCESS',
         ];
 
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push(['transaction' => [
+                'id' => 'test-provider-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'SUCCESSFUL',
+            ]]);
+
         $response = $this->airtelService->processCallback($payload);
 
         $this->assertTrue($response['success']);
@@ -232,6 +242,16 @@ class AirtelServiceTest extends TestCase
             'message' => 'Insufficient funds',
         ];
 
+        // Only an authenticated status enquiry can confirm this notification.
+        Http::fakeSequence()
+            ->push(['access_token' => 'fixture-token'])
+            ->push(['transaction' => [
+                'id' => 'test-provider-transaction-id',
+                'amount' => '100.00',
+                'currency' => 'ZMW',
+                'status' => 'FAILED',
+            ]]);
+
         $response = $this->airtelService->processCallback($payload);
 
         $this->assertTrue($response['success']);
@@ -241,6 +261,6 @@ class AirtelServiceTest extends TestCase
         $transaction->refresh();
         $this->assertEquals('failed', $transaction->status);
         $this->assertNotNull($transaction->failed_at);
-        $this->assertEquals('Insufficient funds', $transaction->message);
+        $this->assertEquals('Provider declined collection', $transaction->message);
     }
 }

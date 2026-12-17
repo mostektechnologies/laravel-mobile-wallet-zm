@@ -16,6 +16,8 @@ class WalletTransaction extends Model
      */
     protected $guarded = [];
 
+    protected $hidden = ['raw_request', 'raw_response', 'collection_key', 'collection_fingerprint'];
+
     /**
      * The attributes that should be cast.
      *
@@ -140,13 +142,13 @@ class WalletTransaction extends Model
      */
     public function markAsPaid(?string $providerTransactionId = null): self
     {
-        $this->update([
+        $this->newQuery()->whereKey($this->getKey())->where('status', 'pending')->update([
             'status' => 'paid',
             'paid_at' => now(),
             'provider_transaction_id' => $providerTransactionId ?? $this->provider_transaction_id,
         ]);
 
-        return $this;
+        return $this->refresh();
     }
 
     /**
@@ -154,13 +156,13 @@ class WalletTransaction extends Model
      */
     public function markAsFailed(?string $message = null): self
     {
-        $this->update([
+        $this->newQuery()->whereKey($this->getKey())->where('status', 'pending')->update([
             'status' => 'failed',
             'failed_at' => now(),
             'message' => $message ?? $this->message,
         ]);
 
-        return $this;
+        return $this->refresh();
     }
 
     /**

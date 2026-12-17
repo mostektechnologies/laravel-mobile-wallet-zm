@@ -103,6 +103,7 @@ return [
         'api_secret' => env('MTN_API_SECRET'),
         'collection_subscription_key' => env('MTN_COLLECTION_SUBSCRIPTION_KEY'),
         'disbursement_subscription_key' => env('MTN_DISBURSEMENT_SUBSCRIPTION_KEY'),
+        'callback_url' => env('MTN_CALLBACK_URL'),
         'environment' => env('MTN_ENVIRONMENT', 'sandbox'),
         'token_ttl' => env('MTN_TOKEN_TTL', 3600), // Default: 1 hour
     ],
