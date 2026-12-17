@@ -46,7 +46,7 @@ class WebhookController extends Controller
             $result = MobileWallet::provider($provider)->processCallback($payload);
 
             return response()->json($result);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             return response()->json(['success' => false, 'message' => 'Unable to verify notification.'], 503);
         }
     }

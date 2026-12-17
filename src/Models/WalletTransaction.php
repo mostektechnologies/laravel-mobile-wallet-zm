@@ -9,36 +9,31 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 /**
+ * @property Carbon|null $paid_at
+ * @property Carbon|null $failed_at
  * @property string $transaction_id
- * @property string|null $provider_transaction_id
  * @property string $provider
- * @property string $phone_number
+ * @property string|null $provider_transaction_id
  * @property string $amount
  * @property string $currency
+ * @property string $phone_number
  * @property string $status
- * @property string|null $message
  * @property string|null $reference
  * @property string|null $narration
+ * @property string|null $message
  * @property string|null $collection_key
  * @property string|null $collection_fingerprint
  * @property array|null $raw_request
  * @property array|null $raw_response
  * @property string|null $payment_url
  * @property string|null $customer_name
- * @property Carbon|null $paid_at
- * @property Carbon|null $failed_at
  */
 class WalletTransaction extends Model
 {
     /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'mobile_wallet_transactions';
-
-    /**
      * The attributes that aren't mass assignable.
+     *
+     * @var array<string>
      */
     protected $guarded = [];
 
@@ -46,6 +41,8 @@ class WalletTransaction extends Model
 
     /**
      * The attributes that should be cast.
+     *
+     * @var array<string, string>
      */
     protected $casts = [
         'raw_request' => 'array',
@@ -123,7 +120,7 @@ class WalletTransaction extends Model
         if (in_array($key, $this->encrypted) && ! empty($value)) {
             try {
                 return Crypt::decrypt($value);
-            } catch (\Exception $e) {
+            } catch (\Exception) {
                 return $value; // Return as is if decryption fails
             }
         }
@@ -144,7 +141,7 @@ class WalletTransaction extends Model
             if (isset($attributes[$key])) {
                 try {
                     $attributes[$key] = Crypt::decrypt($attributes[$key]);
-                } catch (\Exception $e) {
+                } catch (\Exception) {
                     // Keep as is if decryption fails
                 }
             }

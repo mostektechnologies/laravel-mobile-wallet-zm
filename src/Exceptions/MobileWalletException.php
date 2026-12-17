@@ -7,35 +7,26 @@ use Exception;
 class MobileWalletException extends Exception
 {
     /**
-     * Error code.
-     */
-    protected string $errorCode;
-
-    /**
-     * Provider that threw the exception.
-     */
-    protected ?string $provider = null;
-
-    /**
-     * Raw response from the provider API.
-     */
-    protected mixed $rawResponse = null;
-
-    /**
      * Create a new mobile wallet exception.
      */
     public function __construct(
         string $message = 'Mobile Wallet error occurred',
-        string $errorCode = 'mobile_wallet_error',
-        ?string $provider = null,
-        mixed $rawResponse = null,
+        /**
+         * Error code.
+         */
+        protected string $errorCode = 'mobile_wallet_error',
+        /**
+         * Provider that threw the exception.
+         */
+        protected ?string $provider = null,
+        /**
+         * Raw response from the provider API.
+         */
+        protected mixed $rawResponse = null,
         int $code = 0,
         ?Exception $previous = null
     ) {
         parent::__construct($message, $code, $previous);
-        $this->errorCode = $errorCode;
-        $this->provider = $provider;
-        $this->rawResponse = $rawResponse;
     }
 
     /**

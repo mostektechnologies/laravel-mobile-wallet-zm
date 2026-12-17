@@ -2,4 +2,4 @@
 
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 
-uses(TestCase::class)->in(__DIR__);
+pest()->extend(TestCase::class)->in('Unit', 'Feature');

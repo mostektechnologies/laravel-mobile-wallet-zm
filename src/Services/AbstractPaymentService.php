@@ -197,17 +197,7 @@ abstract class AbstractPaymentService
         return $transaction;
     }
 
-    /**
-     * @return array{
-     *     provider: string,
-     *     phone_number: string,
-     *     amount: float,
-     *     currency: mixed,
-     *     reference: string,
-     *     narration: string,
-     *     status: string
-     * }
-     */
+    /** @return array{provider:string, phone_number:string, amount:float, currency:string, reference:string, narration:string, status:string} */
     private function collectionAttributes(string $phoneNumber, float $amount, ?string $reference, ?string $narration): array
     {
         $this->formatPhoneNumber($phoneNumber);

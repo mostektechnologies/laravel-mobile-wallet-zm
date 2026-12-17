@@ -11,7 +11,7 @@ use Mockery\MockInterface;
 
 class AbstractPaymentServiceTest extends TestCase
 {
-    protected MockInterface $service;
+    protected AbstractPaymentService&MockInterface $service;
 
     protected function setUp(): void
     {
@@ -30,7 +30,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Set provider name using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionProperty = $reflectionClass->getProperty('provider');
-        $reflectionProperty->setAccessible(true);
         $reflectionProperty->setValue($this->service, 'test-provider');
 
         $transaction = $this->service->createTransaction(
@@ -53,7 +52,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('formatPhoneNumber');
-        $reflectionMethod->setAccessible(true);
 
         // Test various phone number formats
         $this->assertEquals('260977123456', $reflectionMethod->invoke($this->service, '0977123456'));
@@ -67,7 +65,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('getHttpClient');
-        $reflectionMethod->setAccessible(true);
 
         // Get HTTP client without access token
         $client = $reflectionMethod->invoke($this->service);
@@ -85,7 +82,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('updateTransactionWithResponse');
-        $reflectionMethod->setAccessible(true);
 
         $response = ['status' => 'success', 'message' => 'Payment successful'];
         $updatedTransaction = $reflectionMethod->invoke($this->service, $transaction, $response);

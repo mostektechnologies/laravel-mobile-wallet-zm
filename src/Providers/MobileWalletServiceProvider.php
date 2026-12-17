@@ -34,9 +34,8 @@ class MobileWalletServiceProvider extends ServiceProvider
         );
 
         // Register the main manager
-        $this->app->singleton('mobile-wallet', function ($app) {
-            return new MobileWalletManager($app);
-        });
+        $this->app->singleton(MobileWalletManager::class);
+        $this->app->alias(MobileWalletManager::class, 'mobile-wallet');
 
         // Register individual payment services
         $this->app->singleton(AirtelService::class, function ($app) {

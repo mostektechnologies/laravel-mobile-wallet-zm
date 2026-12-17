@@ -5,6 +5,7 @@ namespace Mak8Tech\MobileWalletZm\Exceptions;
 use Exception;
 use Illuminate\Http\Client\Response;
 
+/** @phpstan-consistent-constructor */
 class ApiRequestException extends Exception
 {
     /**

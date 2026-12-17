@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Tests\Unit\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 
@@ -46,8 +47,7 @@ class WalletTransactionTest extends TestCase
 
     public function test_it_generates_transaction_id_automatically(): void
     {
-        $this->assertNotNull($this->transaction->transaction_id);
-        $this->assertIsString($this->transaction->transaction_id);
+        $this->assertTrue(Str::isUuid($this->transaction->transaction_id));
         $this->assertEquals(36, strlen($this->transaction->transaction_id)); // UUID length
     }
 
@@ -122,12 +122,12 @@ class WalletTransactionTest extends TestCase
             'reference' => 'ORDER-123',
             'narration' => 'Order payment',
             'status' => 'pending',
-            'transactionable_type' => get_class($morphable),
-            'transactionable_id' => $morphable->id,
+            'transactionable_type' => $morphable::class,
+            'transactionable_id' => $morphable->getKey(),
         ]);
 
-        $this->assertEquals($morphable->id, $transaction->transactionable->id);
-        $this->assertEquals('Test Order', $transaction->transactionable->name);
+        $this->assertEquals($morphable->getKey(), $transaction->transactionable->getKey());
+        $this->assertEquals('Test Order', $transaction->transactionable->getAttribute('name'));
     }
 
     public function test_it_casts_attributes_correctly(): void
@@ -146,6 +146,6 @@ class WalletTransactionTest extends TestCase
 
         $this->assertIsArray($transaction->raw_request);
         $this->assertIsArray($transaction->raw_response);
-        $this->assertIsFloat($transaction->amount);
+        $this->assertSame('100.00', $transaction->amount);
     }
 }

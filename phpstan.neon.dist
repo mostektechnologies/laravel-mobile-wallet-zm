@@ -3,10 +3,14 @@ includes:
 
 parameters:
     level: 5
+    configDirectories:
+        - %currentWorkingDirectory%/config
     paths:
         - src
         - config
         - database
+        - routes
+        - tests
     tmpDir: build/phpstan
     checkOctaneCompatibility: true
     checkModelProperties: true
