@@ -11,7 +11,6 @@ use Mak8Tech\MobileWalletZm\Tests\TestCase;
 
 class PaymentFlowTest extends TestCase
 {
-
     protected function setUp(): void
     {
         parent::setUp();

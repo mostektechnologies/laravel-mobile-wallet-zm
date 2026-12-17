@@ -3,15 +3,16 @@
 namespace Mak8Tech\MobileWalletZm\Http\Middleware;
 
 use Closure;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as BaseVerifier;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery as BaseVerifier;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 
 class VerifyCsrfToken extends BaseVerifier
 {
     /**
      * The URIs that should be excluded from CSRF verification.
      *
-     * @var array
+     * @var array<int, string>
      */
     protected $except = [
         // Webhook endpoints are excluded as they are called by external services
@@ -21,10 +22,10 @@ class VerifyCsrfToken extends BaseVerifier
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      * @return mixed
      *
-     * @throws \Illuminate\Session\TokenMismatchException
+     * @throws TokenMismatchException
      */
     public function handle($request, Closure $next)
     {
@@ -60,6 +61,8 @@ class VerifyCsrfToken extends BaseVerifier
         }
 
         // Verify the token against the configured API token
-        return hash_equals(config('mobile_wallet.api_token'), $token);
+        $expected = config('mobile_wallet.api_token');
+
+        return is_string($expected) && $expected !== '' && hash_equals($expected, $token);
     }
 }

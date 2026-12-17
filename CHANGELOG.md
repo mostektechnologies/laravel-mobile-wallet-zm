@@ -4,6 +4,13 @@ All notable changes to `mobile-wallet-zm` will be documented in this file.
 
 ## Unreleased
 
+### Breaking changes
+
+- Require PHP 8.4+ and Laravel 13.48+ (13.x). Update Guzzle to 8 and Inertia Laravel to 3.
+- Update the frontend to Vite 8, Vitest 5 and React 19.3. Use Node 24 for development.
+- Use Pest 5 with its compatible PHPUnit version. Add Rector, PHPStan with Larastan and read-only Pint checks.
+- Token cache invalidation now uses provider-specific generations. Existing cached tokens will be refreshed.
+
 ### Added
 
 -   Provider-specific signature verification for webhooks

@@ -2,6 +2,8 @@
 
 namespace Mak8Tech\MobileWalletZm\Tests\Unit\Services;
 
+use Illuminate\Http\Client\PendingRequest;
+use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
 use Mak8Tech\MobileWalletZm\Services\AbstractPaymentService;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 use Mockery;
@@ -9,7 +11,7 @@ use Mockery\MockInterface;
 
 class AbstractPaymentServiceTest extends TestCase
 {
-    protected MockInterface $service;
+    protected AbstractPaymentService&MockInterface $service;
 
     protected function setUp(): void
     {
@@ -28,7 +30,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Set provider name using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionProperty = $reflectionClass->getProperty('provider');
-        $reflectionProperty->setAccessible(true);
         $reflectionProperty->setValue($this->service, 'test-provider');
 
         $transaction = $this->service->createTransaction(
@@ -51,7 +52,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('formatPhoneNumber');
-        $reflectionMethod->setAccessible(true);
 
         // Test various phone number formats
         $this->assertEquals('260977123456', $reflectionMethod->invoke($this->service, '0977123456'));
@@ -65,15 +65,14 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('getHttpClient');
-        $reflectionMethod->setAccessible(true);
 
         // Get HTTP client without access token
         $client = $reflectionMethod->invoke($this->service);
-        $this->assertInstanceOf(\Illuminate\Http\Client\PendingRequest::class, $client);
+        $this->assertInstanceOf(PendingRequest::class, $client);
 
         // Get HTTP client with access token
         $clientWithToken = $reflectionMethod->invoke($this->service, 'test-token');
-        $this->assertInstanceOf(\Illuminate\Http\Client\PendingRequest::class, $clientWithToken);
+        $this->assertInstanceOf(PendingRequest::class, $clientWithToken);
     }
 
     public function test_it_updates_transaction_with_response(): void
@@ -83,7 +82,6 @@ class AbstractPaymentServiceTest extends TestCase
         // Call the protected method using reflection
         $reflectionClass = new \ReflectionClass($this->service);
         $reflectionMethod = $reflectionClass->getMethod('updateTransactionWithResponse');
-        $reflectionMethod->setAccessible(true);
 
         $response = ['status' => 'success', 'message' => 'Payment successful'];
         $updatedTransaction = $reflectionMethod->invoke($this->service, $transaction, $response);
@@ -92,9 +90,9 @@ class AbstractPaymentServiceTest extends TestCase
         $this->assertEquals($response, $updatedTransaction->raw_response);
     }
 
-    protected function createTransaction(): \Mak8Tech\MobileWalletZm\Models\WalletTransaction
+    protected function createTransaction(): WalletTransaction
     {
-        return \Mak8Tech\MobileWalletZm\Models\WalletTransaction::create([
+        return WalletTransaction::create([
             'provider' => 'test-provider',
             'phone_number' => '0977123456',
             'amount' => 100.00,

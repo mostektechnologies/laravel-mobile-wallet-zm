@@ -8,10 +8,11 @@ use Mak8Tech\MobileWalletZm\Security\MTNSignatureVerifier;
 use Mak8Tech\MobileWalletZm\Security\SignatureVerifierFactory;
 use Mak8Tech\MobileWalletZm\Security\ZamtelSignatureVerifier;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class SignatureVerifiersTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function mtn_signature_verifier_validates_correct_signature()
     {
         $secretKey = 'test-secret-key';
@@ -33,7 +34,7 @@ class SignatureVerifiersTest extends TestCase
         $this->assertTrue($verifier->verifySignature($request));
     }
 
-    /** @test */
+    #[Test]
     public function mtn_signature_verifier_rejects_incorrect_signature()
     {
         $secretKey = 'test-secret-key';
@@ -55,7 +56,7 @@ class SignatureVerifiersTest extends TestCase
         $this->assertFalse($verifier->verifySignature($request));
     }
 
-    /** @test */
+    #[Test]
     public function airtel_signature_verifier_validates_correct_signature()
     {
         $clientId = 'test-client-id';
@@ -84,7 +85,7 @@ class SignatureVerifiersTest extends TestCase
         $this->assertTrue($verifier->verifySignature($request));
     }
 
-    /** @test */
+    #[Test]
     public function zamtel_signature_verifier_validates_correct_signature()
     {
         $secretKey = 'test-secret-key';
@@ -109,7 +110,7 @@ class SignatureVerifiersTest extends TestCase
         $this->assertTrue($verifier->verifySignature($request));
     }
 
-    /** @test */
+    #[Test]
     public function signature_verifier_factory_creates_correct_verifier_for_provider()
     {
         $config = [
@@ -127,7 +128,7 @@ class SignatureVerifiersTest extends TestCase
         $this->assertInstanceOf(ZamtelSignatureVerifier::class, $zamtelVerifier);
     }
 
-    /** @test */
+    #[Test]
     public function signature_verifier_factory_throws_exception_for_invalid_provider()
     {
         $this->expectException(\InvalidArgumentException::class);

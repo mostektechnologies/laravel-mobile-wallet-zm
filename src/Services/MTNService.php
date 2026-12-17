@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Services;
 
 use Illuminate\Support\Str;
+use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
 class MTNService extends AbstractPaymentService
@@ -154,7 +155,7 @@ class MTNService extends AbstractPaymentService
             ->firstOrFail();
 
         if (! is_string($transaction->provider_transaction_id) || $transaction->provider_transaction_id === '') {
-            throw new \Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException('Missing provider reference', $this->provider);
+            throw new PaymentStatusException('Missing provider reference', $this->provider);
         }
 
         $accessToken = $this->authenticate();
@@ -176,6 +177,7 @@ class MTNService extends AbstractPaymentService
         $result = $response->json();
 
         $result = is_array($result) ? $result : [];
+
         return $this->applyVerifiedStatus($transaction, $result, $result['externalId'] ?? null, ['successful']);
     }
 

@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -10,7 +11,7 @@ class CachedTokenService
     /**
      * The cache store instance.
      *
-     * @var \Illuminate\Contracts\Cache\Repository
+     * @var Repository
      */
     protected $cache;
 
@@ -95,21 +96,13 @@ class CachedTokenService
      */
     public function clearTokens(): bool
     {
-        $pattern = $this->keyPrefix.'_*';
-        $keys = $this->cache->getStore()->getKeys($pattern);
-
-        foreach ($keys as $key) {
-            $this->cache->forget($key);
-        }
-
-        return true;
+        return $this->cache->forever($this->keyPrefix.':generation', bin2hex(random_bytes(16)));
     }
 
-    /**
-     * Get the cache key for the given token key.
-     */
     protected function getCacheKey(string $key): string
     {
-        return "{$this->keyPrefix}_{$key}";
+        $generation = $this->cache->rememberForever($this->keyPrefix.':generation', fn () => bin2hex(random_bytes(16)));
+
+        return "{$this->keyPrefix}:{$generation}:{$key}";
     }
 }

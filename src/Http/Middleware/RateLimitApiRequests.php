@@ -14,7 +14,7 @@ class RateLimitApiRequests
     /**
      * The rate limiter instance.
      *
-     * @var \Illuminate\Cache\RateLimiter
+     * @var RateLimiter
      */
     protected $limiter;
 
@@ -32,7 +32,7 @@ class RateLimitApiRequests
      * Handle an incoming request.
      *
      * @param  string  $prefix
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     public function handle(Request $request, Closure $next, $prefix = 'default')
     {
@@ -76,7 +76,7 @@ class RateLimitApiRequests
      *
      * @param  string  $key
      * @param  int  $maxAttempts
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function buildRateLimitResponse($key, $maxAttempts)
     {
@@ -91,10 +91,10 @@ class RateLimitApiRequests
     /**
      * Add the rate limit headers to the given response.
      *
-     * @param  \Symfony\Component\HttpFoundation\Response  $response
+     * @param  Response  $response
      * @param  int  $maxAttempts
      * @param  int  $remainingAttempts
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @return Response
      */
     protected function addRateLimitHeaders($response, $maxAttempts, $remainingAttempts)
     {

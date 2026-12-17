@@ -4,8 +4,8 @@ This guide will walk you through the process of installing and configuring the M
 
 ## Requirements
 
-- PHP 8.1 or higher
-- Laravel 9.0 or higher
+- PHP 8.4 or newer (8.x)
+- Laravel 13.48 or newer (13.x)
 - Composer
 - Database (MySQL, PostgreSQL, SQLite)
 - Node.js and NPM (for frontend components)

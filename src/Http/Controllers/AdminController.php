@@ -49,7 +49,12 @@ class AdminController extends Controller
             return response()->json($transactions);
         }
 
-        return view('mobile-wallet::admin.transactions.index', [
+        $view = config('mobile_wallet.admin.views.index', 'mobile-wallet::admin.transactions.index');
+        if (! view()->exists($view)) {
+            return response()->json($transactions);
+        }
+
+        return view($view, [
             'transactions' => $transactions,
         ]);
     }
@@ -63,7 +68,12 @@ class AdminController extends Controller
             return response()->json($transaction);
         }
 
-        return view('mobile-wallet::admin.transactions.show', [
+        $view = config('mobile_wallet.admin.views.show', 'mobile-wallet::admin.transactions.show');
+        if (! view()->exists($view)) {
+            return response()->json($transaction);
+        }
+
+        return view($view, [
             'transaction' => $transaction,
         ]);
     }
@@ -141,16 +151,12 @@ class AdminController extends Controller
         ];
 
         // Generate the requested format
-        switch ($request->format ?? 'json') {
-            case 'csv':
-                return $this->generateCsvReport($data);
-            case 'xlsx':
-                return $this->generateXlsxReport($data);
-            case 'pdf':
-                return $this->generatePdfReport($data);
-            default:
-                return response()->json($data);
-        }
+        return match ($request->format ?? 'json') {
+            'csv' => $this->generateCsvReport($data),
+            'xlsx' => $this->generateXlsxReport($data),
+            'pdf' => $this->generatePdfReport($data),
+            default => response()->json($data),
+        };
     }
 
     /**
@@ -171,7 +177,8 @@ class AdminController extends Controller
             fputcsv($file, [
                 'ID', 'Provider', 'Phone Number', 'Amount', 'Currency',
                 'Status', 'Transaction ID', 'Created At', 'Paid At', 'Failed At',
-            ]);
+            ],
+                escape: '\\');
 
             // Add rows
             foreach ($data['transactions'] as $transaction) {
@@ -186,7 +193,8 @@ class AdminController extends Controller
                     $transaction->created_at,
                     $transaction->paid_at,
                     $transaction->failed_at,
-                ]);
+                ],
+                    escape: '\\');
             }
 
             fclose($file);

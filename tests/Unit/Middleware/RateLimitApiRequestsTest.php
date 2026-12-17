@@ -7,11 +7,12 @@ use Illuminate\Http\Request;
 use Mak8Tech\MobileWalletZm\Http\Middleware\RateLimitApiRequests;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\HttpFoundation\Response;
 
 class RateLimitApiRequestsTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_allows_requests_within_rate_limit()
     {
         // Mock the rate limiter
@@ -41,7 +42,7 @@ class RateLimitApiRequestsTest extends TestCase
         $this->assertTrue($response->headers->has('X-RateLimit-Remaining'));
     }
 
-    /** @test */
+    #[Test]
     public function it_blocks_requests_exceeding_rate_limit()
     {
         // Mock the rate limiter
@@ -68,7 +69,7 @@ class RateLimitApiRequestsTest extends TestCase
         $this->assertStringContainsString('Too Many Attempts', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_uses_custom_rate_limit_for_different_prefixes()
     {
         // Mock the rate limiter

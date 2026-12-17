@@ -3,8 +3,8 @@
 > **Collection safety update — migration required.** See [upgrade instructions](docs/collection-safety.md) before deploying. The built-in checkout now requires a session, host authorization gates and a stable checkout reference. The status endpoint reads local state. Schedule reconciliation. Provider contracts still need Zambia UAT verification.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/Mak8Tech/mobile-wallet-zm.svg?style=flat-square)](https://packagist.org/packages/Mak8Tech/mobile-wallet-zm)
-[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/Mak8Tech/mobile-wallet-zm/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/Mak8Tech/mobile-wallet-zm/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/Mak8Tech/mobile-wallet-zm/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/Mak8Tech/mobile-wallet-zm/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
+[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/mostektechnologies/laravel-mobile-wallet-zm/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/mostektechnologies/laravel-mobile-wallet-zm/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/mostektechnologies/laravel-mobile-wallet-zm/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/mostektechnologies/laravel-mobile-wallet-zm/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
 [![Total Downloads](https://img.shields.io/packagist/dt/Mak8Tech/mobile-wallet-zm.svg?style=flat-square)](https://packagist.org/packages/Mak8Tech/mobile-wallet-zm)
 
 A comprehensive Laravel package for integrating mobile money payment services in Zambia. This package supports MTN Mobile Money, Airtel Money, and Zamtel Kwacha, providing a unified API for all three providers.
@@ -12,7 +12,7 @@ A comprehensive Laravel package for integrating mobile money payment services in
 ## Features
 
 -   **Multi-provider Support**: Seamlessly integrate with MTN, Airtel, and Zamtel
--   **Laravel Integration**: Works with Laravel 12+ and includes a service provider, facade, and middleware
+-   **Laravel Integration**: Requires PHP 8.4+ and Laravel 13.48+ (13.x) and includes a service provider, facade, and middleware
 -   **Inertia.js & React Components**: Ready-to-use TypeScript React components for payment forms
 -   **Transaction Management**: Complete lifecycle management for payment transactions
 -   **Webhook Handling**: Process payment notifications from all providers
@@ -213,11 +213,19 @@ https://your-app.com/api/mobile-wallet/webhook/zamtel
 
 Use a provider-specific endpoint only after confirming its authentication requirements. See [collection safety](docs/collection-safety.md).
 
-## Testing
+## Development and testing
+
+This major upgrade requires PHP 8.4 or later in the 8.x series and Laravel 13.48 or later in the 13.x series. Applications on Laravel 12 or earlier should stay on the previous release until upgraded. Use Composer 2, SQLite with PDO for tests, and Node 24 with Yarn Classic 1.22.22 for frontend development.
 
 ```bash
-composer test
+composer install
+composer check
+yarn install --frozen-lockfile
+yarn test
+yarn build
 ```
+
+`composer check` runs Pint in check mode, Rector in dry-run mode, PHPStan with Larastan, and Pest. Run `composer refactor` and then `composer format` to apply changes locally. Use `composer analyse` or `composer test` for individual checks. Pest runs both Pest tests and existing PHPUnit classes. The test harness uses a disposable encryption key, SQLite and HTTP fakes. Never configure merchant credentials for unit tests.
 
 ## Changelog
 

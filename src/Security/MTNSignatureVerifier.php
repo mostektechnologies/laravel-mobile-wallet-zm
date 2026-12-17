@@ -9,19 +9,16 @@ use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
 class MTNSignatureVerifier implements SignatureVerifier
 {
     /**
-     * The secret key used for signature verification
-     */
-    protected string $secretKey;
-
-    /**
      * Create a new MTN signature verifier instance
      *
      * @return void
      */
-    public function __construct(string $secretKey)
-    {
-        $this->secretKey = $secretKey;
-    }
+    public function __construct(
+        /**
+         * The secret key used for signature verification
+         */
+        protected string $secretKey,
+    ) {}
 
     /**
      * Verify the signature of an incoming webhook request from MTN

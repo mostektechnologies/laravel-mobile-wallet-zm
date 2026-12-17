@@ -1,6 +1,5 @@
 {
     "name": "mak8tech/mobile-wallet-zm",
-    "version": "1.0.0",
     "description": "A Laravel package for mobile money payments in Zambia (MTN, Airtel, Zamtel)",
     "type": "library",
     "keywords": [
@@ -8,7 +7,7 @@
         "laravel",
         "mobile-wallet-zm"
     ],
-    "homepage": "https://github.com/Mak8Tech/mobile-wallet-zm",
+    "homepage": "https://github.com/mostektechnologies/laravel-mobile-wallet-zm",
     "license": "MIT",
     "authors": [
         {
@@ -18,24 +17,27 @@
         }
     ],
     "require": {
-        "php": "^8.2|^8.3|^8.4",
-        "illuminate/contracts": "^10.0|^11.0|^12.0",
-        "guzzlehttp/guzzle": "^7.2",
-        "illuminate/support": "^10.0|^11.0|^12.0",
-        "illuminate/database": "^10.0|^11.0|^12.0",
-        "illuminate/http": "^10.0|^11.0|^12.0",
-        "inertiajs/inertia-laravel": "^2.0"
+        "php": "^8.4",
+        "guzzlehttp/guzzle": "^8.8.1",
+        "illuminate/contracts": "^13.48.0",
+        "illuminate/database": "^13.48.0",
+        "illuminate/http": "^13.48.0",
+        "illuminate/support": "^13.48.0",
+        "inertiajs/inertia-laravel": "^3.8.0"
     },
     "require-dev": {
-        "larastan/larastan": "^3.2",
-        "laravel/pint": "^1.0|^2.0",
-        "nesbot/carbon": "^3.0",
-        "nunomaduro/collision": "^7.0|^8.0",
-        "orchestra/testbench": "^10.1",
-        "phpstan/extension-installer": "^1.4",
-        "phpstan/phpstan-deprecation-rules": "^2.0",
-        "phpstan/phpstan-phpunit": "^2.0",
-        "phpunit/phpunit": "^11.0||^12.0"
+        "larastan/larastan": "^3.16.0",
+        "laravel/pint": "^1.33.0",
+        "nesbot/carbon": "^3.15.2",
+        "nunomaduro/collision": "^8.9.6",
+        "orchestra/testbench": "^11.4.0",
+        "pestphp/pest": "^5.4.0",
+        "phpstan/extension-installer": "^1.4.4",
+        "phpstan/phpstan": "^2.4.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0.7",
+        "phpstan/phpstan-mockery": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.1.11",
+        "rector/rector": "^2.9.6"
     },
     "autoload": {
         "psr-4": {
@@ -53,15 +55,25 @@
     "scripts": {
         "post-autoload-dump": "@composer run prepare",
         "prepare": "@php vendor/bin/testbench package:discover --ansi",
-        "analyse": "vendor/bin/phpstan analyse",
-        "test": "vendor/bin/phpunit",
-        "test-coverage": "vendor/bin/phpunit --coverage-html coverage",
-        "format": "vendor/bin/pint"
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "test": "pest",
+        "test-coverage": "pest --coverage-html coverage",
+        "format": "pint",
+        "format:check": "pint --test",
+        "refactor": "rector process",
+        "refactor:check": "rector process --dry-run",
+        "check": [
+            "@format:check",
+            "@refactor:check",
+            "@analyse",
+            "@test"
+        ]
     },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "pestphp/pest-plugin": true
         }
     },
     "extra": {
@@ -74,6 +86,5 @@
             }
         }
     },
-    "minimum-stability": "dev",
     "prefer-stable": true
 }
