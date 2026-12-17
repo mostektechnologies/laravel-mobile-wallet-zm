@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Services;
 
 use Illuminate\Support\Str;
+use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
 use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
@@ -28,7 +29,12 @@ class AirtelService extends AbstractPaymentService
     ) {
         parent::__construct($baseUrl, $apiKey, $apiSecret);
 
-        $this->environment = config('mobile_wallet.airtel.environment', 'sandbox');
+        $this->environment = ProviderConfiguration::stringConfig('mobile_wallet.airtel.environment', 'sandbox');
+    }
+
+    protected function environmentSettings(): array
+    {
+        return ['environment' => $this->environment];
     }
 
     /**
@@ -36,6 +42,8 @@ class AirtelService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
+        $this->validateConfiguration();
+
         $response = $this->getHttpClient()->withBasicAuth($this->apiKey, $this->apiSecret)
             ->post("{$this->baseUrl}/auth/oauth2/token", [
                 'grant_type' => 'client_credentials',
@@ -72,12 +80,12 @@ class AirtelService extends AbstractPaymentService
             'reference' => $transaction->transaction_id,
             'subscriber' => [
                 'country' => config('mobile_wallet.country_code', 'ZM'),
-                'currency' => config('mobile_wallet.currency', 'ZMW'),
+                'currency' => $transaction->currency,
                 'msisdn' => $phoneNumber,
             ],
             'transaction' => [
                 'amount' => $amount,
-                'currency' => config('mobile_wallet.currency', 'ZMW'),
+                'currency' => $transaction->currency,
                 'id' => (string) Str::uuid(),
                 'country' => config('mobile_wallet.country_code', 'ZM'),
             ],
@@ -124,6 +132,7 @@ class AirtelService extends AbstractPaymentService
             throw new PaymentStatusException('Missing provider reference', $this->provider);
         }
 
+        $this->validateStatusCurrency($transaction);
         $accessToken = $this->authenticate();
 
         // Make API request

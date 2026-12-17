@@ -15,7 +15,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, mbstring, zip, pdo_sqlite, bcmath
+          extensions: dom, curl, mbstring, zip, pdo_sqlite, bcmath, fileinfo
           coverage: none
       - run: composer validate --strict
       - run: composer update --prefer-dist --no-interaction --no-progress

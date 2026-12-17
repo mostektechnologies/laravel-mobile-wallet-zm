@@ -105,6 +105,8 @@ return [
         'disbursement_subscription_key' => env('MTN_DISBURSEMENT_SUBSCRIPTION_KEY'),
         'callback_url' => env('MTN_CALLBACK_URL'),
         'environment' => env('MTN_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('MTN_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('MTN_COLLECTION_ENABLED'),
         'token_ttl' => env('MTN_TOKEN_TTL', 3600), // Default: 1 hour
     ],
 
@@ -114,10 +116,12 @@ return [
     |--------------------------------------------------------------------------
     */
     'airtel' => [
-        'base_url' => env('AIRTEL_API_BASE_URL', 'https://openapi.airtel.africa'),
+        'base_url' => env('AIRTEL_API_BASE_URL'),
         'api_key' => env('AIRTEL_API_KEY'),
         'api_secret' => env('AIRTEL_API_SECRET'),
         'environment' => env('AIRTEL_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('AIRTEL_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('AIRTEL_COLLECTION_ENABLED'),
         'token_ttl' => env('AIRTEL_TOKEN_TTL', 3600), // Default: 1 hour
     ],
 
@@ -127,10 +131,12 @@ return [
     |--------------------------------------------------------------------------
     */
     'zamtel' => [
-        'base_url' => env('ZAMTEL_API_BASE_URL', 'https://api.zamtel.com/kwacha'),
+        'base_url' => env('ZAMTEL_API_BASE_URL'),
         'api_key' => env('ZAMTEL_API_KEY'),
         'api_secret' => env('ZAMTEL_API_SECRET'),
         'environment' => env('ZAMTEL_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('ZAMTEL_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('ZAMTEL_COLLECTION_ENABLED'),
         'token_ttl' => env('ZAMTEL_TOKEN_TTL', 3600), // Default: 1 hour
     ],
 

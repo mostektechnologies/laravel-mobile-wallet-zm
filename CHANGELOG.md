@@ -6,6 +6,7 @@ All notable changes to `mobile-wallet-zm` will be documented in this file.
 
 ### Breaking changes
 
+- Validate built-in provider environments before outbound requests. MTN sandbox requires EUR and Zambia production requires ZMW; custom hosts and Airtel/Zamtel need explicit environment confirmation. Review the provider configuration guide before upgrading. Existing payment method signatures are unchanged.
 - Require PHP 8.4+ and Laravel 13.48+ (13.x). Update Guzzle to 8 and Inertia Laravel to 3.
 - Update the frontend to Vite 8, Vitest 5 and React 19.3. Use Node 24 for development.
 - Use Pest 5 with its compatible PHPUnit version. Add Rector, PHPStan with Larastan and read-only Pint checks.
@@ -13,6 +14,9 @@ All notable changes to `mobile-wallet-zm` will be documented in this file.
 
 ### Added
 
+- Provider capability reports, extensible driver registration and offline `mobile-wallet:providers`, `mobile-wallet:capabilities` and `mobile-wallet:doctor` commands.
+- MTN sandbox fixture support and canonical Zambia production target environment.
+- Enable the missing PHP fileinfo extension in Windows CI.
 -   Provider-specific signature verification for webhooks
     -   Implemented `SignatureVerifier` interface
     -   Created provider-specific verifiers for MTN, Airtel, and Zamtel

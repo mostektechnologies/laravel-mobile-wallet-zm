@@ -23,6 +23,7 @@ class AirtelServiceTest extends TestCase
             'mobile_wallet.airtel.api_secret' => 'test-api-secret',
             'mobile_wallet.airtel.client_id' => 'test-client-id',
             'mobile_wallet.airtel.environment' => 'sandbox',
+            'mobile_wallet.airtel.endpoint_environment' => 'sandbox',
             'mobile_wallet.currency' => 'ZMW',
         ]);
 

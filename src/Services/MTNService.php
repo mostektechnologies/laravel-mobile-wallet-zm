@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Services;
 
 use Illuminate\Support\Str;
+use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
 use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
@@ -33,8 +34,13 @@ class MTNService extends AbstractPaymentService
     ) {
         parent::__construct($baseUrl, $apiKey, $apiSecret);
 
-        $this->collectionSubscriptionKey = config('mobile_wallet.mtn.collection_subscription_key');
-        $this->environment = config('mobile_wallet.mtn.environment', 'sandbox');
+        $this->collectionSubscriptionKey = ProviderConfiguration::stringConfig('mobile_wallet.mtn.collection_subscription_key');
+        $this->environment = ProviderConfiguration::stringConfig('mobile_wallet.mtn.environment', 'sandbox');
+    }
+
+    protected function environmentSettings(): array
+    {
+        return ['environment' => $this->environment, 'collection_subscription_key' => $this->collectionSubscriptionKey];
     }
 
     /**
@@ -42,6 +48,8 @@ class MTNService extends AbstractPaymentService
      */
     public function authenticate(): string
     {
+        $this->validateConfiguration();
+
         $response = $this->getHttpClient()->withHeaders([
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
         ])->withBasicAuth($this->apiKey, $this->apiSecret)
@@ -86,7 +94,7 @@ class MTNService extends AbstractPaymentService
         // Prepare request payload
         $payload = [
             'amount' => (string) $amount,
-            'currency' => config('mobile_wallet.currency', 'ZMW'),
+            'currency' => $transaction->currency,
             'externalId' => $transaction->transaction_id,
             'payer' => [
                 'partyIdType' => 'MSISDN',
@@ -105,7 +113,7 @@ class MTNService extends AbstractPaymentService
         $headers = [
             'Authorization' => "Bearer {$accessToken}",
             'X-Reference-Id' => $externalTransactionId,
-            'X-Target-Environment' => $this->environment,
+            'X-Target-Environment' => $this->environment === 'production' ? 'mtnzambia' : $this->environment,
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
         ];
         $callback = config('mobile_wallet.mtn.callback_url');
@@ -158,12 +166,13 @@ class MTNService extends AbstractPaymentService
             throw new PaymentStatusException('Missing provider reference', $this->provider);
         }
 
+        $this->validateStatusCurrency($transaction);
         $accessToken = $this->authenticate();
 
         // Make API request
         $response = $this->getHttpClient()->withHeaders([
             'Authorization' => "Bearer {$accessToken}",
-            'X-Target-Environment' => $this->environment,
+            'X-Target-Environment' => $this->environment === 'production' ? 'mtnzambia' : $this->environment,
             'Ocp-Apim-Subscription-Key' => $this->collectionSubscriptionKey,
         ])->get("{$this->baseUrl}/collection/v1_0/requesttopay/{$transaction->provider_transaction_id}");
 
@@ -179,6 +188,15 @@ class MTNService extends AbstractPaymentService
         $result = is_array($result) ? $result : [];
 
         return $this->applyVerifiedStatus($transaction, $result, $result['externalId'] ?? null, ['successful']);
+    }
+
+    protected function formatPhoneNumber(string $phoneNumber): string
+    {
+        if ($this->environment === 'sandbox' && preg_match('/^\+?467331234[0-9]{2}$/D', $phoneNumber)) {
+            return ltrim($phoneNumber, '+');
+        }
+
+        return parent::formatPhoneNumber($phoneNumber);
     }
 
     public function processCallback(array $payload): array

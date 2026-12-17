@@ -6,6 +6,11 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Mak8Tech\MobileWalletZm\Capabilities\Capability;
+use Mak8Tech\MobileWalletZm\Capabilities\CapabilityReport;
+use Mak8Tech\MobileWalletZm\Capabilities\ProviderCapabilities;
+use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
+use Mak8Tech\MobileWalletZm\Contracts\PaymentProvider;
 use Mak8Tech\MobileWalletZm\Exceptions\AuthenticationException;
 use Mak8Tech\MobileWalletZm\Exceptions\InvalidTransactionException;
 use Mak8Tech\MobileWalletZm\Exceptions\PaymentRequestException;
@@ -13,7 +18,7 @@ use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Exceptions\WebhookException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
-abstract class AbstractPaymentService
+abstract class AbstractPaymentService implements PaymentProvider
 {
     /**
      * The API base URL.
@@ -40,7 +45,7 @@ abstract class AbstractPaymentService
      */
     public function __construct(string $baseUrl, string $apiKey, string $apiSecret)
     {
-        $this->baseUrl = $baseUrl;
+        $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
         $this->apiSecret = $apiSecret;
     }
@@ -49,6 +54,57 @@ abstract class AbstractPaymentService
      * Authenticate with the API.
      */
     abstract public function authenticate(): string;
+
+    /** Built-in drivers validate the exact settings they will send, before I/O. */
+    protected function validateConfiguration(): void
+    {
+        if (! in_array($this->provider, ['mtn', 'airtel', 'zamtel'], true)) {
+            return;
+        }
+        app(ProviderConfiguration::class)->ensureValid($this->provider, $this->actualSettings());
+    }
+
+    /** @return array<string, mixed> */
+    private function actualSettings(): array
+    {
+        return [
+            'base_url' => $this->baseUrl,
+            'api_key' => $this->apiKey,
+            'api_secret' => $this->apiSecret,
+        ] + $this->environmentSettings();
+    }
+
+    /** @return array<string, CapabilityReport> */
+    public function capabilities(): array
+    {
+        return app(ProviderCapabilities::class)->forProvider($this->provider, $this->actualSettings());
+    }
+
+    public function supports(Capability $capability): bool
+    {
+        return $this->capabilities()[$capability->value]->available();
+    }
+
+    protected function validateCollectionConfiguration(): void
+    {
+        $this->validateConfiguration();
+        if (config("mobile_wallet.{$this->provider}.collection_enabled") === false) {
+            throw new InvalidTransactionException('New collections are disabled for this provider.', $this->provider);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    protected function environmentSettings(): array
+    {
+        return [];
+    }
+
+    protected function validateStatusCurrency(Transaction $transaction): void
+    {
+        if ($transaction->currency !== config('mobile_wallet.currency', 'ZMW')) {
+            throw new PaymentStatusException('Transaction currency differs from the configured environment.', $this->provider);
+        }
+    }
 
     /**
      * Request a payment from a mobile money subscriber.
@@ -59,6 +115,8 @@ abstract class AbstractPaymentService
         ?string $reference = null,
         ?string $narration = null
     ): array {
+        $this->validateCollectionConfiguration();
+
         return $this->submitCollection($this->createTransaction($phoneNumber, $amount, $reference, $narration));
     }
 
@@ -84,10 +142,15 @@ abstract class AbstractPaymentService
         $attributes = $this->collectionAttributes($phoneNumber, $amount, $reference, $narration);
         $attributes['phone_number'] = $this->formatPhoneNumber($phoneNumber);
         $fingerprint = hash('sha256', json_encode($attributes, JSON_THROW_ON_ERROR));
-        $transaction = Transaction::query()->firstOrCreate(
-            ['collection_key' => hash('sha256', $key)],
-            $attributes + ['collection_fingerprint' => $fingerprint]
-        );
+        $collectionKey = hash('sha256', $key);
+        $transaction = Transaction::query()->where('collection_key', $collectionKey)->first();
+        if ($transaction === null) {
+            $this->validateCollectionConfiguration();
+            $transaction = Transaction::query()->firstOrCreate(
+                ['collection_key' => $collectionKey],
+                $attributes + ['collection_fingerprint' => $fingerprint]
+            );
+        }
 
         if (! hash_equals((string) $transaction->collection_fingerprint, $fingerprint)) {
             throw new InvalidTransactionException('Checkout key already used with different details', $this->provider, null, 409);

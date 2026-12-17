@@ -18,7 +18,13 @@ class CollectionSafetyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['mobile_wallet.mtn.collection_subscription_key' => 'fixture']);
+        config([
+            'mobile_wallet.mtn.collection_subscription_key' => 'fixture',
+            'mobile_wallet.mtn.base_url' => 'https://example.invalid',
+            'mobile_wallet.mtn.environment' => 'mtnzambia',
+            'mobile_wallet.mtn.endpoint_environment' => 'mtnzambia',
+            'mobile_wallet.currency' => 'ZMW',
+        ]);
         $this->driver = new MTNService('https://example.invalid', 'fixture', 'fixture');
     }
 

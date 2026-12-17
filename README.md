@@ -57,6 +57,8 @@ php artisan vendor:publish --tag="mobile-wallet-assets"
 
 ## Configuration
 
+> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel and Zamtel contracts remain unverified. See [provider capabilities and environment validation](docs/provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
+
 After publishing the configuration file, you can find it at `config/mobile_wallet.php`. You'll need to set up your API credentials for each provider:
 
 ```php
@@ -78,22 +80,28 @@ return [
         'collection_subscription_key' => env('MTN_COLLECTION_SUBSCRIPTION_KEY'),
         'disbursement_subscription_key' => env('MTN_DISBURSEMENT_SUBSCRIPTION_KEY'),
         'environment' => env('MTN_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('MTN_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('MTN_COLLECTION_ENABLED'),
     ],
 
     // Airtel Money Configuration
     'airtel' => [
-        'base_url' => env('AIRTEL_API_BASE_URL', 'https://openapi.airtel.africa'),
+        'base_url' => env('AIRTEL_API_BASE_URL'),
         'api_key' => env('AIRTEL_API_KEY'),
         'api_secret' => env('AIRTEL_API_SECRET'),
         'environment' => env('AIRTEL_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('AIRTEL_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('AIRTEL_COLLECTION_ENABLED'),
     ],
 
     // Zamtel Kwacha Configuration
     'zamtel' => [
-        'base_url' => env('ZAMTEL_API_BASE_URL', 'https://api.zamtel.com/kwacha'),
+        'base_url' => env('ZAMTEL_API_BASE_URL'),
         'api_key' => env('ZAMTEL_API_KEY'),
         'api_secret' => env('ZAMTEL_API_SECRET'),
         'environment' => env('ZAMTEL_ENVIRONMENT', 'sandbox'),
+        'endpoint_environment' => env('ZAMTEL_ENDPOINT_ENVIRONMENT'),
+        'collection_enabled' => env('ZAMTEL_COLLECTION_ENABLED'),
     ],
 
     // Webhook Configuration
@@ -109,7 +117,7 @@ Add the corresponding environment variables to your `.env` file:
 ```
 # Mobile Wallet General Config
 MOBILE_WALLET_PROVIDER=mtn
-MOBILE_WALLET_CURRENCY=ZMW
+MOBILE_WALLET_CURRENCY=EUR # MTN generic sandbox only; use ZMW in Zambia production
 MOBILE_WALLET_COUNTRY_CODE=ZM
 MOBILE_WALLET_WEBHOOK_SECRET=your-webhook-secret
 
@@ -119,18 +127,22 @@ MTN_API_KEY=your-mtn-api-key
 MTN_API_SECRET=your-mtn-api-secret
 MTN_COLLECTION_SUBSCRIPTION_KEY=your-mtn-collection-key
 MTN_ENVIRONMENT=sandbox
+# Set only after confirming the sandbox collection subscription.
+MTN_COLLECTION_ENABLED=true
 
 # Airtel Money Config
-AIRTEL_API_BASE_URL=https://openapi.airtel.africa
+AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 AIRTEL_API_KEY=your-airtel-api-key
 AIRTEL_API_SECRET=your-airtel-api-secret
 AIRTEL_ENVIRONMENT=sandbox
+AIRTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
 
 # Zamtel Kwacha Config
-ZAMTEL_API_BASE_URL=https://api.zamtel.com/kwacha
+ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
 ZAMTEL_API_KEY=your-zamtel-api-key
 ZAMTEL_API_SECRET=your-zamtel-api-secret
 ZAMTEL_ENVIRONMENT=sandbox
+ZAMTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
 ```
 
 ## Usage

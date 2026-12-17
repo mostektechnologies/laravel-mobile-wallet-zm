@@ -22,7 +22,8 @@ class PaymentFlowTest extends TestCase
             'mobile_wallet.mtn.api_key' => 'test-api-key',
             'mobile_wallet.mtn.api_secret' => 'test-api-secret',
             'mobile_wallet.mtn.collection_subscription_key' => 'test-subscription-key',
-            'mobile_wallet.mtn.environment' => 'sandbox',
+            'mobile_wallet.mtn.environment' => 'mtnzambia',
+            'mobile_wallet.mtn.endpoint_environment' => 'mtnzambia',
             'mobile_wallet.currency' => 'ZMW',
         ]);
     }
