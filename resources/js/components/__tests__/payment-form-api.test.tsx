@@ -22,7 +22,7 @@ describe('PaymentForm API Interactions', () => {
     mockAxios.post.mockResolvedValueOnce({ data: { success: true } });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -38,6 +38,7 @@ describe('PaymentForm API Interactions', () => {
     // Verify that axios was called with the correct data
     await waitFor(() => {
       expect(mockAxios.post).toHaveBeenCalledWith('/api/mobile-wallet/payment', {
+        reference: 'fixture-order',
         phone_number: '0977123456',
         amount: 250.5, // Note: parsed as float
         provider: 'airtel',
@@ -53,7 +54,7 @@ describe('PaymentForm API Interactions', () => {
     });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form and submit
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -78,7 +79,7 @@ describe('PaymentForm API Interactions', () => {
     });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form and submit
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -107,7 +108,7 @@ describe('PaymentForm API Interactions', () => {
     });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form and submit
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -140,7 +141,7 @@ describe('PaymentForm API Interactions', () => {
     });
     
     const user = userEvent.setup();
-    render(<PaymentForm />);
+    render(<PaymentForm reference="fixture-order" />);
     
     // Fill out the form and submit
     const phoneInput = screen.getByLabelText(/Phone Number/i);
@@ -176,7 +177,7 @@ describe('PaymentForm API Interactions', () => {
     
     const user = userEvent.setup();
     render(
-      <PaymentForm 
+      <PaymentForm reference="fixture-order" 
         onSuccess={onSuccessMock} 
         onError={onErrorMock} 
       />

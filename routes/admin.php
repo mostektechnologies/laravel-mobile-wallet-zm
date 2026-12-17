@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Mak8Tech\MobileWalletZm\Http\Controllers\AdminController;
 
 // Admin routes with authorization and rate limiting
-Route::middleware(['auth', 'mobile-wallet.admin', 'rate.limit:admin'])->prefix('admin/mobile-wallet')->name('mobile-wallet.admin.')->group(function () {
+Route::middleware(['web', 'auth', 'mobile-wallet.admin', 'rate.limit:admin'])->prefix('admin/mobile-wallet')->name('mobile-wallet.admin.')->group(function () {
     // Transaction listing and filtering
     Route::get('transactions', [AdminController::class, 'index'])
         ->name('transactions.index')

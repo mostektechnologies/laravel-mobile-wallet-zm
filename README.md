@@ -1,5 +1,7 @@
 # Mobile Wallet ZM
 
+> **Collection safety update — migration required.** See [upgrade instructions](docs/collection-safety.md) before deploying. The built-in checkout now requires a session, host authorization gates and a stable checkout reference. The status endpoint reads local state. Schedule reconciliation. Provider contracts still need Zambia UAT verification.
+
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/Mak8Tech/mobile-wallet-zm.svg?style=flat-square)](https://packagist.org/packages/Mak8Tech/mobile-wallet-zm)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/Mak8Tech/mobile-wallet-zm/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/Mak8Tech/mobile-wallet-zm/actions?query=workflow%3Arun-tests+branch%3Amain)
 [![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/Mak8Tech/mobile-wallet-zm/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/Mak8Tech/mobile-wallet-zm/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
@@ -149,7 +151,7 @@ $result = MobileWallet::requestPayment(
 );
 
 // Check transaction status
-$status = MobileWallet::checkTransactionStatus($transactionId);
+$status = MobileWallet::checkTransactionStatus($result['transaction_id']);
 ```
 
 To use a specific provider:
@@ -167,9 +169,9 @@ $result = MobileWallet::provider('airtel')->requestPayment(
 The package includes a React component for payment forms. After publishing the assets, you can import and use the component:
 
 ```tsx
-import { PaymentForm } from "@/vendor/mobile-wallet-zm/components/payment-form";
+import PaymentForm from "@/vendor/mobile-wallet-zm/components/payment-form";
 
-function CheckoutPage() {
+function CheckoutPage({ checkoutReference }: { checkoutReference: string }) {
     const handleSuccess = (data) => {
         console.log("Payment initiated", data);
         // Handle successful payment initiation
@@ -184,6 +186,7 @@ function CheckoutPage() {
         <div>
             <h1>Checkout</h1>
             <PaymentForm
+                reference={checkoutReference}
                 amount={100.0}
                 onSuccess={handleSuccess}
                 onError={handleError}
@@ -208,11 +211,7 @@ https://your-app.com/api/mobile-wallet/webhook/airtel
 https://your-app.com/api/mobile-wallet/webhook/zamtel
 ```
 
-You can also use the provider-agnostic endpoint:
-
-```
-https://your-app.com/api/mobile-wallet/webhook
-```
+Use a provider-specific endpoint only after confirming its authentication requirements. See [collection safety](docs/collection-safety.md).
 
 ## Testing
 

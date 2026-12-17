@@ -2,7 +2,8 @@
 
 namespace Mak8Tech\MobileWalletZm\Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Mak8Tech\MobileWalletZm\Facades\MobileWallet;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
@@ -10,7 +11,6 @@ use Mak8Tech\MobileWalletZm\Tests\TestCase;
 
 class PaymentFlowTest extends TestCase
 {
-    use RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -43,7 +43,8 @@ class PaymentFlowTest extends TestCase
             'https://api.mtn.com/collection/v1_0/requesttopay' => Http::response([], 202),
 
             // Status check response
-            'https://api.mtn.com/collection/v1_0/requesttopay/*' => Http::response([
+            'https://api.mtn.com/collection/v1_0/requesttopay/*' => fn () => Http::response([
+                'externalId' => WalletTransaction::sole()->transaction_id,
                 'status' => 'SUCCESSFUL',
                 'amount' => '100',
                 'currency' => 'ZMW',
@@ -101,7 +102,10 @@ class PaymentFlowTest extends TestCase
         $this->assertEquals('paid', $callbackResponse['status']);
 
         // 8. Test the webhook endpoint
-        $response = $this->postJson(route('mobile-wallet.webhook', ['provider' => 'mtn']), $callbackPayload);
+        config(['mobile_wallet.webhook.secret' => 'fixture-secret', 'mobile_wallet.verify_webhook_signatures' => false]);
+        $response = $this->postJson(route('mobile-wallet.webhook.mtn'), $callbackPayload, [
+            'X-Signature' => hash_hmac('sha256', json_encode($callbackPayload), 'fixture-secret'),
+        ]);
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
     }
@@ -122,7 +126,9 @@ class PaymentFlowTest extends TestCase
         ]);
 
         // 2. Make a request to the payment controller
-        $response = $this->postJson(route('mobile-wallet.payment'), [
+        $this->actingAs(new GenericUser(['id' => 1]));
+        Gate::define('mobile-wallet.collect', fn ($user, $input) => $input['amount'] == 100);
+        $response = $this->postJson(route('mobile-wallet.payment.initiate'), [
             'provider' => 'mtn',
             'phone_number' => '0977123456',
             'amount' => 100.00,

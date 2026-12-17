@@ -32,6 +32,10 @@ class MTNSignatureVerifier implements SignatureVerifier
      */
     public function verifySignature(Request $request): bool
     {
+        if ($this->secretKey === '') {
+            return false;
+        }
+
         try {
             // Get the signature from the request header
             $signature = $request->header('X-MTN-Signature');
@@ -52,10 +56,7 @@ class MTNSignatureVerifier implements SignatureVerifier
             $isValid = hash_equals($calculatedSignature, $signature);
 
             if (! $isValid) {
-                Log::warning('MTN webhook signature verification failed', [
-                    'received' => $signature,
-                    'calculated' => $calculatedSignature,
-                ]);
+                Log::warning('MTN webhook signature verification failed');
             }
 
             return $isValid;

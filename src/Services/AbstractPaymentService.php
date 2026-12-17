@@ -51,12 +51,63 @@ abstract class AbstractPaymentService
     /**
      * Request a payment from a mobile money subscriber.
      */
-    abstract public function requestPayment(
+    public function requestPayment(
         string $phoneNumber,
         float $amount,
         ?string $reference = null,
         ?string $narration = null
-    ): array;
+    ): array {
+        return $this->submitCollection($this->createTransaction($phoneNumber, $amount, $reference, $narration));
+    }
+
+    /**
+     * Use a stable, merchant-scoped key for a single checkout across all drivers.
+     * A duplicate returns the existing local state without repeating the debit.
+     */
+    public function requestPaymentOnce(
+        string $key,
+        string $phoneNumber,
+        float $amount,
+        ?string $reference = null,
+        ?string $narration = null
+    ): array {
+        if (trim($key) === '' || strlen($key) > 255) {
+            throw new InvalidTransactionException('Invalid checkout key', $this->provider);
+        }
+
+        if ((new Transaction)->getConnection()->transactionLevel() > 0) {
+            throw new InvalidTransactionException('Commit checkout changes before submitting a collection.', $this->provider);
+        }
+
+        $attributes = $this->collectionAttributes($phoneNumber, $amount, $reference, $narration);
+        $attributes['phone_number'] = $this->formatPhoneNumber($phoneNumber);
+        $fingerprint = hash('sha256', json_encode($attributes, JSON_THROW_ON_ERROR));
+        $transaction = Transaction::query()->firstOrCreate(
+            ['collection_key' => hash('sha256', $key)],
+            $attributes + ['collection_fingerprint' => $fingerprint]
+        );
+
+        if (! hash_equals((string) $transaction->collection_fingerprint, $fingerprint)) {
+            throw new InvalidTransactionException('Checkout key already used with different details', $this->provider, null, 409);
+        }
+
+        if (! $transaction->wasRecentlyCreated) {
+            return [
+                'success' => $transaction->isSuccessful(),
+                'transaction_id' => $transaction->transaction_id,
+                'provider_transaction_id' => $transaction->provider_transaction_id,
+                'status' => $transaction->status,
+                'replayed' => true,
+            ];
+        }
+
+        return $this->submitCollection($transaction);
+    }
+
+    protected function submitCollection(Transaction $transaction): array
+    {
+        throw new \LogicException('This driver does not support keyed collections.');
+    }
 
     /**
      * Check the status of a transaction.
@@ -66,6 +117,61 @@ abstract class AbstractPaymentService
     /**
      * Process a callback/webhook from the provider.
      */
+    protected function verifyNotification(string $column, mixed $id): array
+    {
+        if (! is_string($id) || trim($id) === '') {
+            throw new WebhookException('Missing collection reference', $this->provider);
+        }
+
+        $transaction = Transaction::query()->where('provider', $this->provider)->where($column, $id)->sole();
+        if ($transaction->isPending()) {
+            $this->checkTransactionStatus($transaction->transaction_id);
+            $transaction->refresh();
+        }
+
+        return [
+            'success' => true,
+            'transaction_id' => $transaction->transaction_id,
+            'status' => $transaction->status,
+        ];
+    }
+
+    private function decimalAmount(mixed $value): ?string
+    {
+        if (! is_numeric($value) || ! preg_match('/^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/D', (string) $value, $parts)) {
+            return null;
+        }
+
+        return (int) $parts[1].'.'.str_pad($parts[2] ?? '', 2, '0');
+    }
+
+    protected function applyVerifiedStatus(Transaction $transaction, array $result, mixed $id, array $successCodes): array
+    {
+        $expected = $this->provider === 'mtn' ? $transaction->transaction_id : $transaction->provider_transaction_id;
+        if (! is_string($id) || $id === '' || $id !== $expected
+            || ($result['currency'] ?? null) !== $transaction->currency
+            || $this->decimalAmount($result['amount'] ?? null) !== $transaction->amount
+            || ! is_string($result['status'] ?? null)) {
+            throw new PaymentStatusException('Incomplete or mismatched collection details', $this->provider);
+        }
+
+        $status = strtolower($result['status']);
+        if (in_array($status, $successCodes, true)) {
+            $transaction->markAsPaid();
+        } elseif (in_array($status, ['failed', 'cancelled', 'rejected'], true)) {
+            $transaction->markAsFailed('Provider declined collection');
+        } else {
+            $transaction->refresh();
+        }
+
+        return [
+            'success' => true,
+            'transaction_id' => $transaction->transaction_id,
+            'status' => $transaction->status,
+            'details' => $result,
+        ];
+    }
+
     abstract public function processCallback(array $payload): array;
 
     /**
@@ -78,15 +184,7 @@ abstract class AbstractPaymentService
         ?string $narration = null,
         $transactionable = null
     ): Transaction {
-        $transaction = new Transaction([
-            'provider' => $this->provider,
-            'phone_number' => $phoneNumber,
-            'amount' => $amount,
-            'currency' => config('mobile_wallet.currency', 'ZMW'),
-            'reference' => $reference ?? 'Payment of '.$amount.' '.config('mobile_wallet.currency', 'ZMW'),
-            'narration' => $narration ?? 'Mobile wallet payment',
-            'status' => 'pending',
-        ]);
+        $transaction = new Transaction($this->collectionAttributes($phoneNumber, $amount, $reference, $narration));
 
         if ($transactionable) {
             $transaction->transactionable()->associate($transactionable);
@@ -95,6 +193,24 @@ abstract class AbstractPaymentService
         $transaction->save();
 
         return $transaction;
+    }
+
+    private function collectionAttributes(string $phoneNumber, float $amount, ?string $reference, ?string $narration): array
+    {
+        $this->formatPhoneNumber($phoneNumber);
+        if (! is_finite($amount) || $amount < 0.01 || $amount > 99999999.99 || round($amount, 2) !== $amount) {
+            throw new InvalidTransactionException('Invalid collection amount', $this->provider);
+        }
+
+        return [
+            'provider' => $this->provider,
+            'phone_number' => $phoneNumber,
+            'amount' => $amount,
+            'currency' => config('mobile_wallet.currency', 'ZMW'),
+            'reference' => $reference ?? 'Payment of '.$amount.' '.config('mobile_wallet.currency', 'ZMW'),
+            'narration' => $narration ?? 'Mobile wallet payment',
+            'status' => 'pending',
+        ];
     }
 
     /**
@@ -107,7 +223,7 @@ abstract class AbstractPaymentService
         ];
 
         if ($status) {
-            $data['status'] = $status;
+            throw new \LogicException('Use verified status transitions.');
         }
 
         $transaction->update($data);
@@ -122,7 +238,8 @@ abstract class AbstractPaymentService
     {
         $client = Http::acceptJson()
             ->contentType('application/json')
-            ->timeout(30);
+            ->withoutRedirecting()
+            ->timeout((int) config('mobile_wallet.request.timeout', 30));
 
         if ($accessToken) {
             $client->withToken($accessToken);
@@ -136,18 +253,12 @@ abstract class AbstractPaymentService
      */
     protected function formatPhoneNumber(string $phoneNumber): string
     {
-        // Remove non-numeric characters
-        $phoneNumber = preg_replace('/[^0-9]/', '', $phoneNumber);
-
-        // Remove leading zeros
-        $phoneNumber = ltrim($phoneNumber, '0');
-
-        // Add country code if not already present
-        if (! str_starts_with($phoneNumber, '260')) {
-            $phoneNumber = '260'.$phoneNumber;
+        $number = preg_replace('/[\s()-]+/', '', $phoneNumber);
+        if (! preg_match('/^(?:\+?260|0)?([79][0-9]{8})$/D', $number, $match)) {
+            throw new InvalidTransactionException('Invalid Zambian mobile number', $this->provider);
         }
 
-        return $phoneNumber;
+        return '260'.$match[1];
     }
 
     /**
@@ -169,9 +280,7 @@ abstract class AbstractPaymentService
      */
     protected function handlePaymentRequestException(string $message, $response, ?Transaction $transaction = null): never
     {
-        if ($transaction) {
-            $transaction->markAsFailed($message);
-        }
+        // Transport errors do not establish the final financial outcome.
 
         $this->logError('Payment request error', $message, $response);
 
@@ -231,11 +340,7 @@ abstract class AbstractPaymentService
     {
         Log::error("Mobile Wallet [{$this->provider}] {$type}: {$message}", [
             'provider' => $this->provider,
-            'details' => $details instanceof \Illuminate\Http\Client\Response ? [
-                'status' => $details->status(),
-                'body' => $details->body(),
-                'headers' => $details->headers(),
-            ] : $details,
+            'http_status' => $details instanceof \Illuminate\Http\Client\Response ? $details->status() : null,
         ]);
     }
 
