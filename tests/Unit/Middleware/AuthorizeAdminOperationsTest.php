@@ -8,12 +8,13 @@ use Illuminate\Support\Facades\Config;
 use Mak8Tech\MobileWalletZm\Http\Middleware\AuthorizeAdminOperations;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
 use Mockery;
+use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthorizeAdminOperationsTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_allows_super_admin_users()
     {
         // Create a user with super admin flag
@@ -43,7 +44,7 @@ class AuthorizeAdminOperationsTest extends TestCase
         $this->assertEquals('OK', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_allows_users_with_specific_permission()
     {
         // Create a user with permissions
@@ -73,7 +74,7 @@ class AuthorizeAdminOperationsTest extends TestCase
         $this->assertEquals('OK', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_denies_users_without_required_permission()
     {
         // Create a user without the required permission
@@ -104,7 +105,7 @@ class AuthorizeAdminOperationsTest extends TestCase
         $this->assertStringContainsString('Insufficient permissions', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_denies_unauthenticated_users()
     {
         // Mock Auth facade to simulate unauthenticated user
@@ -130,7 +131,7 @@ class AuthorizeAdminOperationsTest extends TestCase
         $this->assertStringContainsString('Unauthenticated', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_bypasses_authorization_when_disabled_in_config()
     {
         // Set config to disable authorization
@@ -155,7 +156,7 @@ class AuthorizeAdminOperationsTest extends TestCase
         $this->assertEquals('OK', $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function it_uses_custom_super_admin_check_if_provided()
     {
         // Create a user

@@ -37,7 +37,7 @@ class ReconcileCommand extends Command
         foreach ($rows as $row) {
             try {
                 $manager->provider($row->provider)->checkTransactionStatus($row->transaction_id);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $errors++;
                 $this->warn("Unable to verify collection {$row->transaction_id}.");
             } finally {

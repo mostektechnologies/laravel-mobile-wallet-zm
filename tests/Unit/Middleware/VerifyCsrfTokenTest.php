@@ -1,47 +1,16 @@
 <?php
 
-namespace Mak8Tech\MobileWalletZm\Tests\Unit\Middleware;
-
+use Illuminate\Http\Request;
 use Mak8Tech\MobileWalletZm\Http\Middleware\VerifyCsrfToken;
-use Mak8Tech\MobileWalletZm\Tests\TestCase;
-use Mockery;
 
-class VerifyCsrfTokenTest extends TestCase
-{
-    /** @test */
-    public function it_excludes_webhook_endpoints_from_csrf_verification()
-    {
-        $this->markTestSkipped('Skipping complex middleware test');
-    }
-
-    /** @test */
-    public function it_allows_api_requests_with_valid_api_token()
-    {
-        $this->markTestSkipped('Skipping complex middleware test');
-    }
-
-    /** @test */
-    public function it_verifies_csrf_token_for_api_requests_without_api_token()
-    {
-        // We need to use reflection to test this without instantiating the middleware
-        // since we can't easily mock all required dependencies
-
-        // Get the except property from the class itself
-        $reflection = new \ReflectionClass(VerifyCsrfToken::class);
-        $property = $reflection->getProperty('except');
-        $property->setAccessible(true);
-
-        // Create a new instance only for reflection purposes
-        $middleware = $reflection->newInstanceWithoutConstructor();
-        $exceptPaths = $property->getValue($middleware);
-
-        // Verify webhook paths are excluded
-        $this->assertContains('api/mobile-wallet/webhook/*', $exceptPaths);
-    }
-
-    protected function tearDown(): void
-    {
-        Mockery::close();
-        parent::tearDown();
-    }
-}
+it('limits the legacy CSRF exception to configured tokens and wallet API routes', function () {
+    $middleware = app(VerifyCsrfToken::class);
+    $request = Request::create('/api/mobile-wallet/payment', 'POST');
+    $request->headers->set('X-API-Token', 'fixture');
+    config(['mobile_wallet.api_token' => null]);
+    expect((new ReflectionMethod($middleware, 'hasValidApiToken'))->invoke($middleware, $request))->toBeFalse();
+    config(['mobile_wallet.api_token' => 'fixture']);
+    expect((new ReflectionMethod($middleware, 'hasValidApiToken'))->invoke($middleware, $request))->toBeTrue()
+        ->and((new ReflectionMethod($middleware, 'isApiRequest'))->invoke($middleware, $request))->toBeTrue()
+        ->and((new ReflectionMethod($middleware, 'isApiRequest'))->invoke($middleware, Request::create('/api/mobile-wallet/webhook/mtn')))->toBeFalse();
+});

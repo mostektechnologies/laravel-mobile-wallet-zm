@@ -9,25 +9,20 @@ use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
 class AirtelSignatureVerifier implements SignatureVerifier
 {
     /**
-     * The client ID for Airtel API
-     */
-    protected string $clientId;
-
-    /**
-     * The secret key used for signature verification
-     */
-    protected string $secretKey;
-
-    /**
      * Create a new Airtel signature verifier instance
      *
      * @return void
      */
-    public function __construct(string $clientId, string $secretKey)
-    {
-        $this->clientId = $clientId;
-        $this->secretKey = $secretKey;
-    }
+    public function __construct(
+        /**
+         * The client ID for Airtel API
+         */
+        protected string $clientId,
+        /**
+         * The secret key used for signature verification
+         */
+        protected string $secretKey,
+    ) {}
 
     /**
      * Verify the signature of an incoming webhook request from Airtel

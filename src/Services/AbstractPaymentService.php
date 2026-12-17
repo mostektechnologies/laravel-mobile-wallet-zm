@@ -2,6 +2,8 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mak8Tech\MobileWalletZm\Exceptions\AuthenticationException;
@@ -195,6 +197,7 @@ abstract class AbstractPaymentService
         return $transaction;
     }
 
+    /** @return array{provider:string, phone_number:string, amount:float, currency:string, reference:string, narration:string, status:string} */
     private function collectionAttributes(string $phoneNumber, float $amount, ?string $reference, ?string $narration): array
     {
         $this->formatPhoneNumber($phoneNumber);
@@ -234,7 +237,7 @@ abstract class AbstractPaymentService
     /**
      * Get the HTTP client with appropriate headers.
      */
-    protected function getHttpClient(?string $accessToken = null): \Illuminate\Http\Client\PendingRequest
+    protected function getHttpClient(?string $accessToken = null): PendingRequest
     {
         $client = Http::acceptJson()
             ->contentType('application/json')
@@ -271,7 +274,7 @@ abstract class AbstractPaymentService
         throw new AuthenticationException(
             $message,
             $this->provider,
-            $response instanceof \Illuminate\Http\Client\Response ? $response->json() : $response
+            $response instanceof Response ? $response->json() : $response
         );
     }
 
@@ -287,7 +290,7 @@ abstract class AbstractPaymentService
         throw new PaymentRequestException(
             $message,
             $this->provider,
-            $response instanceof \Illuminate\Http\Client\Response ? $response->json() : $response
+            $response instanceof Response ? $response->json() : $response
         );
     }
 
@@ -301,7 +304,7 @@ abstract class AbstractPaymentService
         throw new PaymentStatusException(
             $message,
             $this->provider,
-            $response instanceof \Illuminate\Http\Client\Response ? $response->json() : $response
+            $response instanceof Response ? $response->json() : $response
         );
     }
 
@@ -315,7 +318,7 @@ abstract class AbstractPaymentService
         throw new WebhookException(
             $message,
             $this->provider,
-            $response instanceof \Illuminate\Http\Client\Response ? $response->json() : $response
+            $response instanceof Response ? $response->json() : $response
         );
     }
 
@@ -340,7 +343,7 @@ abstract class AbstractPaymentService
     {
         Log::error("Mobile Wallet [{$this->provider}] {$type}: {$message}", [
             'provider' => $this->provider,
-            'http_status' => $details instanceof \Illuminate\Http\Client\Response ? $details->status() : null,
+            'http_status' => $details instanceof Response ? $details->status() : null,
         ]);
     }
 

@@ -3,6 +3,8 @@
 namespace Mak8Tech\MobileWalletZm\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -25,7 +27,7 @@ class AuthorizeAdminOperations
 
         // Check if the user is authenticated
         if (! Auth::check()) {
-            return $this->unauthorized('Unauthenticated.');
+            return $this->unauthorized($request, 'Unauthenticated.');
         }
 
         $user = Auth::user();
@@ -41,7 +43,7 @@ class AuthorizeAdminOperations
                 return $next($request);
             }
 
-            return $this->unauthorized("Insufficient permissions to perform this action: {$permission}");
+            return $this->unauthorized($request, "Insufficient permissions to perform this action: {$permission}");
         }
 
         // If no specific permission is required, check if the user has any admin permissions
@@ -49,7 +51,7 @@ class AuthorizeAdminOperations
             return $next($request);
         }
 
-        return $this->unauthorized('Insufficient permissions to access the admin area.');
+        return $this->unauthorized($request, 'Insufficient permissions to access the admin area.');
     }
 
     /**
@@ -130,11 +132,11 @@ class AuthorizeAdminOperations
      * Return an unauthorized response.
      *
      * @param  string  $message
-     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+     * @return JsonResponse|RedirectResponse
      */
-    protected function unauthorized($message)
+    protected function unauthorized(Request $request, $message)
     {
-        if (request()->expectsJson()) {
+        if ($request->expectsJson()) {
             return response()->json([
                 'error' => 'Unauthorized',
                 'message' => $message,

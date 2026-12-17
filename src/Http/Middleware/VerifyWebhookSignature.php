@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
+use Mak8Tech\MobileWalletZm\Exceptions\WebhookException;
 use Symfony\Component\HttpFoundation\Response;
 
 class VerifyWebhookSignature
@@ -14,7 +15,7 @@ class VerifyWebhookSignature
      * Handle an incoming request.
      *
      *
-     * @throws \Mak8Tech\MobileWalletZm\Exceptions\WebhookException
+     * @throws WebhookException
      */
     public function handle(Request $request, Closure $next, string $provider): Response
     {

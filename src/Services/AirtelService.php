@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Services;
 
 use Illuminate\Support\Str;
+use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction as Transaction;
 
 class AirtelService extends AbstractPaymentService
@@ -120,7 +121,7 @@ class AirtelService extends AbstractPaymentService
             ->firstOrFail();
 
         if (! is_string($transaction->provider_transaction_id) || $transaction->provider_transaction_id === '') {
-            throw new \Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException('Missing provider reference', $this->provider);
+            throw new PaymentStatusException('Missing provider reference', $this->provider);
         }
 
         $accessToken = $this->authenticate();

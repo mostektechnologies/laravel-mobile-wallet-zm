@@ -50,7 +50,7 @@ class CollectionSafetyTest extends TestCase
         try {
             $this->driver->requestPaymentOnce('order-2', '0977123456', 100);
             $this->fail('Expected a connection failure');
-        } catch (ConnectionException $e) {
+        } catch (ConnectionException) {
             $this->assertTrue(WalletTransaction::sole()->isPending());
         }
 
@@ -73,7 +73,7 @@ class CollectionSafetyTest extends TestCase
         try {
             $this->driver->processCallback(['referenceId' => 'fixture-id', 'status' => 'SUCCESSFUL']);
             $this->fail('Expected amount mismatch');
-        } catch (PaymentStatusException $e) {
+        } catch (PaymentStatusException) {
             $this->assertTrue($payment->refresh()->isPending());
         }
     }

@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\Http;
 use Mak8Tech\MobileWalletZm\Exceptions\ApiRequestException;
 use Mak8Tech\MobileWalletZm\Services\ApiRequestService;
 use Mak8Tech\MobileWalletZm\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class ApiRequestServiceTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_makes_a_successful_get_request()
     {
         // Mock HTTP facade
@@ -37,7 +38,7 @@ class ApiRequestServiceTest extends TestCase
         });
     }
 
-    /** @test */
+    #[Test]
     public function it_makes_a_successful_post_request()
     {
         // Mock HTTP facade
@@ -63,14 +64,14 @@ class ApiRequestServiceTest extends TestCase
         });
     }
 
-    /** @test */
+    #[Test]
     public function it_retries_a_failed_request_and_eventually_succeeds()
     {
         // Mock HTTP facade
         Http::fake([
             'api.example.com/users' => Http::sequence()
-                ->push(new ConnectException('Connection failed', new GuzzleRequest('GET', 'api.example.com/users')))
-                ->push(new ConnectException('Connection failed', new GuzzleRequest('GET', 'api.example.com/users')))
+                ->pushFailedConnection('Connection failed')
+                ->pushFailedConnection('Connection failed')
                 ->push(['data' => 'success'], 200),
         ]);
 
@@ -92,11 +93,13 @@ class ApiRequestServiceTest extends TestCase
         Http::assertSentCount(3);
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_an_exception_after_all_retries_fail()
     {
         // Mock HTTP facade to always throw ConnectException
-        Http::fake(function () {
+        $attempts = 0;
+        Http::fake(function () use (&$attempts) {
+            $attempts++;
             throw new ConnectException('Connection failed', new GuzzleRequest('GET', 'api.example.com/users'));
         });
 
@@ -107,18 +110,16 @@ class ApiRequestServiceTest extends TestCase
         // Create the API request service
         $api = new ApiRequestService('https://api.example.com');
 
-        // Expect an exception to be thrown
-        $this->expectException(ApiRequestException::class);
-        $this->expectExceptionMessage('API request failed after 3 attempts');
-
-        // Make a GET request
-        $api->get('users');
-
-        // Assert that the request was made 3 times (all failures)
-        Http::assertSentCount(3);
+        try {
+            $api->get('users');
+            $this->fail('Expected a connection exception');
+        } catch (ApiRequestException $error) {
+            $this->assertStringContainsString('Connection failed', $error->getMessage());
+            $this->assertSame(3, $attempts);
+        }
     }
 
-    /** @test */
+    #[Test]
     public function it_adds_custom_headers_to_requests()
     {
         // Mock HTTP facade
@@ -146,7 +147,7 @@ class ApiRequestServiceTest extends TestCase
         });
     }
 
-    /** @test */
+    #[Test]
     public function it_handles_different_http_methods()
     {
         // Mock HTTP facade

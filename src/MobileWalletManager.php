@@ -7,6 +7,7 @@ use Mak8Tech\MobileWalletZm\Services\AirtelService;
 use Mak8Tech\MobileWalletZm\Services\MTNService;
 use Mak8Tech\MobileWalletZm\Services\ZamtelService;
 
+/** @method string authenticate() */
 class MobileWalletManager
 {
     /**
