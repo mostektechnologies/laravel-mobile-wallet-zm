@@ -2,6 +2,7 @@
 
 namespace Mak8Tech\MobileWalletZm\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Mak8Tech\MobileWalletZm\Configuration\ProviderConfiguration;
 use Mak8Tech\MobileWalletZm\Exceptions\PaymentStatusException;
@@ -44,6 +45,14 @@ class AirtelService extends AbstractPaymentService
     {
         $this->validateConfiguration();
 
+        $cache = Cache::store(config('mobile_wallet.cache.store'));
+        $cacheKey = $this->tokenCacheKey();
+        $cachedToken = $cache->get($cacheKey);
+
+        if (is_string($cachedToken) && trim($cachedToken) !== '') {
+            return $cachedToken;
+        }
+
         // Airtel Zambia documents a JSON body with no Basic authentication header.
         $response = $this->getHttpClient()
             ->post("{$this->baseUrl}/auth/oauth2/token", [
@@ -62,7 +71,17 @@ class AirtelService extends AbstractPaymentService
             $this->handleAuthenticationException('Missing access token', $response);
         }
 
+        $ttl = (int) ($data['expires_in'] ?? config('mobile_wallet.airtel.token_ttl', 3600));
+        if ($ttl > 0) {
+            $cache->put($cacheKey, $data['access_token'], $ttl);
+        }
+
         return $data['access_token'];
+    }
+
+    private function tokenCacheKey(): string
+    {
+        return 'mobile_wallet:airtel:token:'.sha1($this->baseUrl.'|'.$this->apiKey);
     }
 
     /**

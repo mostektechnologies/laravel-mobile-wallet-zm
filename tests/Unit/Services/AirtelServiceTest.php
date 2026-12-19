@@ -3,6 +3,7 @@
 namespace Mak8Tech\MobileWalletZm\Tests\Unit\Services;
 
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Mak8Tech\MobileWalletZm\Models\WalletTransaction;
 use Mak8Tech\MobileWalletZm\Services\AirtelService;
@@ -18,6 +19,7 @@ class AirtelServiceTest extends TestCase
 
         // Configure the Airtel settings
         config([
+            'mobile_wallet.cache.store' => 'array',
             'mobile_wallet.airtel.base_url' => 'https://api.airtel.com',
             'mobile_wallet.airtel.api_key' => 'test-api-key',
             'mobile_wallet.airtel.api_secret' => 'test-api-secret',
@@ -56,6 +58,66 @@ class AirtelServiceTest extends TestCase
         });
 
         $this->assertEquals('test-access-token', $accessToken);
+    }
+
+    public function test_it_reuses_cached_token_within_expires_in(): void
+    {
+        Http::fake([
+            'https://api.airtel.com/auth/oauth2/token' => Http::sequence()
+                ->push(['access_token' => 'first-token', 'expires_in' => 180], 200)
+                ->push(['access_token' => 'second-token', 'expires_in' => 180], 200),
+        ]);
+
+        $this->assertEquals('first-token', $this->airtelService->authenticate());
+        $this->travel(179)->seconds();
+        $this->assertEquals('first-token', $this->airtelService->authenticate());
+
+        $tokenRequests = collect(Http::recorded())
+            ->filter(fn ($pair) => $pair[0]->url() === 'https://api.airtel.com/auth/oauth2/token')
+            ->count();
+        $this->assertEquals(1, $tokenRequests);
+
+        $this->travel(2)->seconds();
+        $this->assertEquals('second-token', $this->airtelService->authenticate());
+
+        $tokenRequests = collect(Http::recorded())
+            ->filter(fn ($pair) => $pair[0]->url() === 'https://api.airtel.com/auth/oauth2/token')
+            ->count();
+        $this->assertEquals(2, $tokenRequests);
+    }
+
+    public function test_it_uses_one_token_for_collection_and_status_requests(): void
+    {
+        Http::fake([
+            'https://api.airtel.com/auth/oauth2/token' => Http::response([
+                'access_token' => 'shared-token',
+                'expires_in' => 180,
+            ], 200),
+            'https://api.airtel.com/merchant/v1/payments/' => Http::response([
+                'status' => ['success' => true, 'code' => '200'],
+                'data' => ['transaction' => ['id' => 'provider-id', 'status' => 'SUCCESS']],
+            ], 200),
+            'https://api.airtel.com/standard/v1/payments/*' => fn () => Http::response([
+                'data' => ['transaction' => [
+                    'airtel_money_id' => 'MP210603.1234.L06941',
+                    'id' => WalletTransaction::sole()->provider_transaction_id,
+                    'message' => 'success',
+                    'status' => 'TS',
+                ]],
+            ], 200),
+        ]);
+
+        $collection = $this->airtelService->requestPayment('0977123456', 100.00, 'REFERENCE123', 'Test payment');
+        $status = $this->airtelService->checkTransactionStatus($collection['transaction_id']);
+
+        $tokenRequests = collect(Http::recorded())
+            ->filter(fn ($pair) => $pair[0]->url() === 'https://api.airtel.com/auth/oauth2/token')
+            ->count();
+        $this->assertEquals(1, $tokenRequests);
+        $this->assertEquals('paid', $status['status']);
+        $this->assertTrue(Cache::store('array')->has(
+            'mobile_wallet:airtel:token:'.sha1('https://api.airtel.com|test-api-key')
+        ));
     }
 
     public function test_it_requests_payment_successfully(): void
