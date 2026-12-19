@@ -61,7 +61,7 @@ php artisan migrate
 
 ### 4. Configure Environment Variables
 
-> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel and Zamtel contracts remain unverified. See [provider capabilities and environment validation](provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
+> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel Zambia endpoints follow the Zambia developer documentation; Zamtel contract remains unverified. See [provider capabilities and environment validation](provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
 
 Add the following environment variables to your `.env` file:
 
@@ -88,11 +88,12 @@ MTN_ENVIRONMENT=sandbox
 MTN_COLLECTION_ENABLED=true
 
 # Airtel Configuration
-AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
+AIRTEL_API_BASE_URL=https://openapiuat.airtel.co.zm # production: https://openapi.airtel.co.zm
 AIRTEL_API_KEY=your-airtel-api-key
 AIRTEL_API_SECRET=your-airtel-api-secret
+AIRTEL_CALLBACK_SECRET=your-airtel-callback-private-key
 AIRTEL_ENVIRONMENT=sandbox
-AIRTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
+AIRTEL_ENDPOINT_ENVIRONMENT= # only needed for a nonstandard HTTPS endpoint
 
 # Zamtel Configuration
 ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment

@@ -213,9 +213,14 @@ abstract class AbstractPaymentService implements PaymentProvider
     protected function applyVerifiedStatus(Transaction $transaction, array $result, mixed $id, array $successCodes): array
     {
         $expected = $this->provider === 'mtn' ? $transaction->transaction_id : $transaction->provider_transaction_id;
+        // Airtel Zambia documents no amount or currency in status responses. Check them when present.
+        $amountAndCurrencyRequired = $this->provider !== 'airtel';
+        $currencyMismatch = array_key_exists('currency', $result) && $result['currency'] !== $transaction->currency;
+        $amountMismatch = array_key_exists('amount', $result)
+            && $this->decimalAmount($result['amount']) !== $transaction->amount;
         if (! is_string($id) || $id === '' || $id !== $expected
-            || ($result['currency'] ?? null) !== $transaction->currency
-            || $this->decimalAmount($result['amount'] ?? null) !== $transaction->amount
+            || ($amountAndCurrencyRequired && (! array_key_exists('currency', $result) || ! array_key_exists('amount', $result)))
+            || $currencyMismatch || $amountMismatch
             || ! is_string($result['status'] ?? null)) {
             throw new PaymentStatusException('Incomplete or mismatched collection details', $this->provider);
         }
@@ -223,7 +228,7 @@ abstract class AbstractPaymentService implements PaymentProvider
         $status = strtolower($result['status']);
         if (in_array($status, $successCodes, true)) {
             $transaction->markAsPaid();
-        } elseif (in_array($status, ['failed', 'cancelled', 'rejected'], true)) {
+        } elseif (in_array($status, ['failed', 'cancelled', 'rejected', 'tf', 'te'], true)) {
             $transaction->markAsFailed('Provider declined collection');
         } else {
             $transaction->refresh();

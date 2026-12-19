@@ -42,7 +42,7 @@ final class ProviderCapabilities
                 $report = new CapabilityReport($capability, CapabilityStatus::NOT_IMPLEMENTED, 'No package implementation; provider availability and entitlement may vary.', false);
             } elseif ($capability === Capability::COLLECTION && ($settings['collection_enabled'] ?? null) === false) {
                 $report = new CapabilityReport($capability, CapabilityStatus::DISABLED, 'Merchant explicitly disabled new collections.', true);
-            } elseif ($provider !== 'mtn' || $capability === Capability::WEBHOOK) {
+            } elseif ($provider === 'zamtel' || $capability === Capability::WEBHOOK) {
                 $report = new CapabilityReport($capability, CapabilityStatus::UNVERIFIED, 'Existing implementation; Zambia-specific contract or webhook protocol not verified.', true);
             } elseif ($issues !== []) {
                 $report = new CapabilityReport($capability, CapabilityStatus::NOT_CONFIGURED, implode(' ', $issues), true);

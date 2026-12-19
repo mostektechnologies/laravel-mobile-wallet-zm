@@ -44,11 +44,12 @@ class AirtelService extends AbstractPaymentService
     {
         $this->validateConfiguration();
 
-        $response = $this->getHttpClient()->withBasicAuth($this->apiKey, $this->apiSecret)
+        // Airtel Zambia documents a JSON body with no Basic authentication header.
+        $response = $this->getHttpClient()
             ->post("{$this->baseUrl}/auth/oauth2/token", [
-                'grant_type' => 'client_credentials',
                 'client_id' => $this->apiKey,
                 'client_secret' => $this->apiSecret,
+                'grant_type' => 'client_credentials',
             ]);
 
         if (! $response->successful()) {
@@ -69,8 +70,10 @@ class AirtelService extends AbstractPaymentService
      */
     protected function submitCollection(Transaction $transaction): array
     {
-        $phoneNumber = $this->formatPhoneNumber($transaction->phone_number);
+        $country = (string) config('mobile_wallet.country_code', 'ZM');
         $amount = (float) $transaction->amount;
+        // Airtel Zambia requires the MSISDN without the 260 country code.
+        $msisdn = substr($this->formatPhoneNumber($transaction->phone_number), 3);
 
         // Get authentication token
         $accessToken = $this->authenticate();
@@ -79,15 +82,15 @@ class AirtelService extends AbstractPaymentService
         $payload = [
             'reference' => $transaction->transaction_id,
             'subscriber' => [
-                'country' => config('mobile_wallet.country_code', 'ZM'),
+                'country' => $country,
                 'currency' => $transaction->currency,
-                'msisdn' => $phoneNumber,
+                'msisdn' => $msisdn,
             ],
             'transaction' => [
                 'amount' => $amount,
+                'country' => $country,
                 'currency' => $transaction->currency,
                 'id' => (string) Str::uuid(),
-                'country' => config('mobile_wallet.country_code', 'ZM'),
             ],
         ];
 
@@ -99,6 +102,10 @@ class AirtelService extends AbstractPaymentService
 
         // Make API request
         $response = $this->getHttpClient()->withToken($accessToken)
+            ->withHeaders([
+                'X-Country' => $country,
+                'X-Currency' => $transaction->currency,
+            ])
             ->post("{$this->baseUrl}/merchant/v1/payments/", $payload);
 
         if (! $response->successful()) {
@@ -106,6 +113,9 @@ class AirtelService extends AbstractPaymentService
         }
 
         $result = $response->json();
+        if (is_array($result) && (($result['status']['success'] ?? true) === false)) {
+            $this->handlePaymentRequestException('Collection submission failed', $response, $transaction);
+        }
 
         // An accepted submission is never proof of payment.
         $transaction->update(['raw_response' => $result]);
@@ -137,6 +147,10 @@ class AirtelService extends AbstractPaymentService
 
         // Make API request
         $response = $this->getHttpClient()->withToken($accessToken)
+            ->withHeaders([
+                'X-Country' => (string) config('mobile_wallet.country_code', 'ZM'),
+                'X-Currency' => $transaction->currency,
+            ])
             ->get("{$this->baseUrl}/standard/v1/payments/{$transaction->provider_transaction_id}");
 
         if (! $response->successful()) {
@@ -146,10 +160,11 @@ class AirtelService extends AbstractPaymentService
         $result = $response->json();
 
         $result = is_array($result) ? $result : [];
-        $payment = $result['data']['transaction'] ?? $result['transaction'] ?? [];
+        $payment = $result['data']['transaction'] ?? [];
         $payment = is_array($payment) ? $payment : [];
 
-        return $this->applyVerifiedStatus($transaction, $payment, $payment['id'] ?? null, ['successful', 'completed']);
+        // Airtel status codes: TS success, TF failed, TE expired, TA ambiguous, TIP in progress.
+        return $this->applyVerifiedStatus($transaction, $payment, $payment['id'] ?? null, ['ts']);
     }
 
     public function processCallback(array $payload): array

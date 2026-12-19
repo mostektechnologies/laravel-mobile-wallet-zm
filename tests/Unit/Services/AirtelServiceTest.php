@@ -21,7 +21,6 @@ class AirtelServiceTest extends TestCase
             'mobile_wallet.airtel.base_url' => 'https://api.airtel.com',
             'mobile_wallet.airtel.api_key' => 'test-api-key',
             'mobile_wallet.airtel.api_secret' => 'test-api-secret',
-            'mobile_wallet.airtel.client_id' => 'test-client-id',
             'mobile_wallet.airtel.environment' => 'sandbox',
             'mobile_wallet.airtel.endpoint_environment' => 'sandbox',
             'mobile_wallet.currency' => 'ZMW',
@@ -47,10 +46,12 @@ class AirtelServiceTest extends TestCase
 
         $accessToken = $this->airtelService->authenticate();
 
-        // Verify the request was sent with the correct headers and data
+        // Verify the request matches the documented JSON body without Basic auth
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.airtel.com/auth/oauth2/token' &&
-                   $request->hasHeader('Authorization') &&
+                   ! $request->hasHeader('Authorization') &&
+                   $request['client_id'] === 'test-api-key' &&
+                   $request['client_secret'] === 'test-api-secret' &&
                    $request['grant_type'] === 'client_credentials';
         });
 
@@ -67,10 +68,17 @@ class AirtelServiceTest extends TestCase
                 'token_type' => 'Bearer',
             ], 200),
             'https://api.airtel.com/merchant/v1/payments/' => Http::response([
-                'status' => 'SUCCESS',
-                'transaction' => [
-                    'id' => 'test-provider-transaction-id',
-                    'status' => 'PENDING',
+                'data' => [
+                    'transaction' => [
+                        'id' => 'test-provider-transaction-id',
+                        'status' => 'SUCCESS',
+                    ],
+                ],
+                'status' => [
+                    'code' => '200',
+                    'message' => 'SUCCESS',
+                    'response_code' => 'DP00800001006',
+                    'success' => true,
                 ],
             ], 200),
         ]);
@@ -87,14 +95,16 @@ class AirtelServiceTest extends TestCase
             return $request->url() === 'https://api.airtel.com/auth/oauth2/token';
         });
 
-        // Verify the payment request was sent with the correct data
+        // Verify the payment request was sent with the documented headers and data
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.airtel.com/merchant/v1/payments/' &&
                    $request->header('Authorization')[0] === 'Bearer test-access-token' &&
+                   $request->header('X-Country')[0] === 'ZM' &&
+                   $request->header('X-Currency')[0] === 'ZMW' &&
                    $request['reference'] === WalletTransaction::sole()->transaction_id &&
                    $request['subscriber']['country'] === 'ZM' &&
                    $request['subscriber']['currency'] === 'ZMW' &&
-                   $request['subscriber']['msisdn'] === '260977123456' &&
+                   $request['subscriber']['msisdn'] === '977123456' &&
                    (float) $request['transaction']['amount'] === 100.00;
         });
 
@@ -136,12 +146,19 @@ class AirtelServiceTest extends TestCase
                 'token_type' => 'Bearer',
             ], 200),
             'https://api.airtel.com/standard/v1/payments/test-provider-transaction-id' => Http::response([
-                'status' => 'SUCCESS',
-                'transaction' => [
-                    'id' => 'test-provider-transaction-id',
-                    'status' => 'SUCCESSFUL',
-                    'amount' => 100.00,
-                    'currency' => 'ZMW',
+                'data' => [
+                    'transaction' => [
+                        'airtel_money_id' => 'MP210603.1234.L06941',
+                        'id' => 'test-provider-transaction-id',
+                        'message' => 'success',
+                        'status' => 'TS',
+                    ],
+                ],
+                'status' => [
+                    'code' => '200',
+                    'message' => 'SUCCESS',
+                    'response_code' => 'DP00800001006',
+                    'success' => true,
                 ],
             ], 200),
         ]);
@@ -156,7 +173,9 @@ class AirtelServiceTest extends TestCase
         // Verify the status check request
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://api.airtel.com/standard/v1/payments/test-provider-transaction-id' &&
-                   $request->header('Authorization')[0] === 'Bearer test-access-token';
+                   $request->header('Authorization')[0] === 'Bearer test-access-token' &&
+                   $request->header('X-Country')[0] === 'ZM' &&
+                   $request->header('X-Currency')[0] === 'ZMW';
         });
 
         $this->assertTrue($response['success']);
@@ -187,22 +206,21 @@ class AirtelServiceTest extends TestCase
         $payload = [
             'transaction' => [
                 'id' => 'test-provider-transaction-id',
-                'status' => 'SUCCESSFUL',
-                'amount' => 100.00,
-                'currency' => 'ZMW',
+                'message' => 'Paid ZMW 100.00',
+                'status_code' => 'TS',
+                'airtel_money_id' => 'MP210603.1234.L06941',
             ],
-            'status' => 'SUCCESS',
         ];
 
         // Only an authenticated status enquiry can confirm this notification.
         Http::fakeSequence()
             ->push(['access_token' => 'fixture-token'])
-            ->push(['transaction' => [
+            ->push(['data' => ['transaction' => [
+                'airtel_money_id' => 'MP210603.1234.L06941',
                 'id' => 'test-provider-transaction-id',
-                'amount' => '100.00',
-                'currency' => 'ZMW',
-                'status' => 'SUCCESSFUL',
-            ]]);
+                'message' => 'success',
+                'status' => 'TS',
+            ]]]);
 
         $response = $this->airtelService->processCallback($payload);
 
@@ -235,23 +253,21 @@ class AirtelServiceTest extends TestCase
         $payload = [
             'transaction' => [
                 'id' => 'test-provider-transaction-id',
-                'status' => 'FAILED',
-                'amount' => 100.00,
-                'currency' => 'ZMW',
+                'message' => 'Insufficient funds',
+                'status_code' => 'TF',
+                'airtel_money_id' => 'MP210603.1234.L06941',
             ],
-            'status' => 'FAILED',
-            'message' => 'Insufficient funds',
         ];
 
         // Only an authenticated status enquiry can confirm this notification.
         Http::fakeSequence()
             ->push(['access_token' => 'fixture-token'])
-            ->push(['transaction' => [
+            ->push(['data' => ['transaction' => [
+                'airtel_money_id' => 'MP210603.1234.L06941',
                 'id' => 'test-provider-transaction-id',
-                'amount' => '100.00',
-                'currency' => 'ZMW',
-                'status' => 'FAILED',
-            ]]);
+                'message' => 'Transaction failed',
+                'status' => 'TF',
+            ]]]);
 
         $response = $this->airtelService->processCallback($payload);
 

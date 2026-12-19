@@ -116,9 +116,10 @@ return [
     |--------------------------------------------------------------------------
     */
     'airtel' => [
-        'base_url' => env('AIRTEL_API_BASE_URL'),
+        'base_url' => env('AIRTEL_API_BASE_URL', 'https://openapiuat.airtel.co.zm'),
         'api_key' => env('AIRTEL_API_KEY'),
         'api_secret' => env('AIRTEL_API_SECRET'),
+        'callback_secret' => env('AIRTEL_CALLBACK_SECRET'), // Private key from application settings for callback hash
         'environment' => env('AIRTEL_ENVIRONMENT', 'sandbox'),
         'endpoint_environment' => env('AIRTEL_ENDPOINT_ENVIRONMENT'),
         'collection_enabled' => env('AIRTEL_COLLECTION_ENABLED'),

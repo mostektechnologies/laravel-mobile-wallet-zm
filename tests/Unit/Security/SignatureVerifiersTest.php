@@ -59,14 +59,16 @@ class SignatureVerifiersTest extends TestCase
     #[Test]
     public function airtel_signature_verifier_validates_correct_signature()
     {
-        $clientId = 'test-client-id';
-        $secretKey = 'test-secret-key';
-        $verifier = new AirtelSignatureVerifier($clientId, $secretKey);
+        $verifier = new AirtelSignatureVerifier('test-client-id', 'test-callback-key');
 
-        $payload = json_encode(['amount' => 100, 'transaction_id' => 'tx123']);
-        $timestamp = (string) time();
-        $dataToSign = $timestamp.$clientId.$payload;
-        $signature = base64_encode(hash_hmac('sha256', $dataToSign, $secretKey, true));
+        $transaction = [
+            'id' => 'BBZMiscxy',
+            'message' => 'Paid ZMW 5,000 to TECHNOLOGIES LIMITED',
+            'status_code' => 'TS',
+            'airtel_money_id' => 'MP210603.1234.L06941',
+        ];
+        $hash = base64_encode(hash_hmac('sha256', json_encode($transaction, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'test-callback-key', true));
+        $payload = json_encode(['transaction' => $transaction, 'hash' => $hash]);
 
         $request = Request::create(
             '/api/mobile-wallet/webhook/airtel',
@@ -74,15 +76,32 @@ class SignatureVerifiersTest extends TestCase
             [],
             [],
             [],
-            [
-                'HTTP_X_AUTH_SIGNATURE' => $signature,
-                'HTTP_X_TIMESTAMP' => $timestamp,
-                'CONTENT_TYPE' => 'application/json',
-            ],
+            ['CONTENT_TYPE' => 'application/json'],
             $payload
         );
 
         $this->assertTrue($verifier->verifySignature($request));
+    }
+
+    #[Test]
+    public function airtel_signature_verifier_rejects_incorrect_hash()
+    {
+        $verifier = new AirtelSignatureVerifier('test-client-id', 'test-callback-key');
+        $payload = json_encode([
+            'transaction' => ['id' => 'tx123', 'status_code' => 'TS'],
+            'hash' => base64_encode(hash_hmac('sha256', 'tampered', 'test-callback-key', true)),
+        ]);
+        $request = Request::create(
+            '/api/mobile-wallet/webhook/airtel',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            $payload
+        );
+
+        $this->assertFalse($verifier->verifySignature($request));
     }
 
     #[Test]

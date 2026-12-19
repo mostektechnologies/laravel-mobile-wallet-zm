@@ -10,6 +10,10 @@ final class ProviderConfiguration
 
     public const string MTN_PRODUCTION_HOST = 'proxy.momoapi.mtn.com';
 
+    public const string AIRTEL_SANDBOX_HOST = 'openapiuat.airtel.co.zm';
+
+    public const string AIRTEL_PRODUCTION_HOST = 'openapi.airtel.co.zm';
+
     public static function stringConfig(string $key, string $default = ''): string
     {
         $value = config($key, $default);
@@ -60,17 +64,21 @@ final class ProviderConfiguration
         $host = self::httpsHost($url);
         if ($host === null) {
             $issues[] = 'Configure a valid HTTPS API endpoint without credentials, query or fragment.';
-        } elseif ($provider === 'mtn') {
-            $expectedHost = $environment === 'sandbox' ? self::MTN_SANDBOX_HOST : self::MTN_PRODUCTION_HOST;
-            if (in_array($host, [self::MTN_SANDBOX_HOST, self::MTN_PRODUCTION_HOST], true)) {
+        } elseif (in_array($provider, ['mtn', 'airtel'], true)) {
+            $label = $provider === 'mtn' ? 'MTN' : 'Airtel';
+            $standardHosts = $provider === 'mtn'
+                ? [self::MTN_SANDBOX_HOST, self::MTN_PRODUCTION_HOST]
+                : [self::AIRTEL_SANDBOX_HOST, self::AIRTEL_PRODUCTION_HOST];
+            $expectedHost = $environment === 'sandbox' ? $standardHosts[0] : $standardHosts[1];
+            if (in_array($host, $standardHosts, true)) {
                 if ($host !== $expectedHost) {
-                    $issues[] = 'MTN endpoint does not match the environment.';
+                    $issues[] = "{$label} endpoint does not match the environment.";
                 }
                 if (rtrim($url, '/') !== 'https://'.$host) {
-                    $issues[] = 'MTN standard endpoint must be the HTTPS origin without a path or custom port.';
+                    $issues[] = "{$label} standard endpoint must be the HTTPS origin without a path or custom port.";
                 }
             } elseif (! $confirmedEndpoint) {
-                $issues[] = 'Explicitly confirm the custom MTN endpoint environment before use.';
+                $issues[] = "Explicitly confirm the custom {$label} endpoint environment before use.";
             }
         } elseif (! $confirmedEndpoint) {
             $issues[] = 'Explicitly confirm the provider endpoint environment before use; the public contract is unverified.';

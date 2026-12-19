@@ -9,9 +9,10 @@ use Mak8Tech\MobileWalletZm\Contracts\SignatureVerifier;
 class AirtelSignatureVerifier implements SignatureVerifier
 {
     /**
-     * Create a new Airtel signature verifier instance
+     * Create a new Airtel signature verifier instance.
      *
-     * @return void
+     * Airtel Zambia sends the signature as a "hash" field in the callback body.
+     * It is Base64(HMAC-SHA256(transaction JSON, callback private key)).
      */
     public function __construct(
         /**
@@ -19,56 +20,54 @@ class AirtelSignatureVerifier implements SignatureVerifier
          */
         protected string $clientId,
         /**
-         * The secret key used for signature verification
+         * The callback private key shown in the Airtel application settings
          */
         protected string $secretKey,
     ) {}
 
-    /**
-     * Verify the signature of an incoming webhook request from Airtel
-     *
-     * Based on Airtel Money API documentation, the signature is calculated
-     * using HMAC-SHA256 algorithm with a specific format that includes
-     * timestamp, client ID, and request body.
-     */
     public function verifySignature(Request $request): bool
     {
-        if ($this->secretKey === '') {
+        if (trim($this->secretKey) === '') {
             return false;
         }
 
         try {
-            // Get the signature from the request header
-            $signature = $request->header('X-Auth-Signature');
-            $timestamp = $request->header('X-Timestamp');
+            $content = $request->getContent();
+            $payload = json_decode($content, true);
 
-            if (empty($signature) || empty($timestamp)) {
-                Log::warning('Airtel webhook signature or timestamp missing');
+            if (! is_array($payload) || ! is_string($payload['hash'] ?? null) || $payload['hash'] === '') {
+                Log::warning('Airtel callback hash missing');
 
                 return false;
             }
 
-            // Get the request content
-            $content = $request->getContent();
+            $transaction = $payload['transaction'] ?? null;
+            if (! is_array($transaction)) {
+                Log::warning('Airtel callback transaction missing');
 
-            // Format the data to be signed
-            $dataToSign = $timestamp.$this->clientId.$content;
-
-            // Calculate the expected signature
-            $calculatedSignature = base64_encode(
-                hash_hmac('sha256', $dataToSign, $this->secretKey, true)
-            );
-
-            // Verify the signature
-            $isValid = hash_equals($calculatedSignature, $signature);
-
-            if (! $isValid) {
-                Log::warning('Airtel webhook signature verification failed');
+                return false;
             }
 
-            return $isValid;
+            $candidates = [
+                json_encode($transaction, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                json_encode($transaction),
+            ];
+
+            foreach ($candidates as $candidate) {
+                if (! is_string($candidate)) {
+                    continue;
+                }
+                $expected = base64_encode(hash_hmac('sha256', $candidate, $this->secretKey, true));
+                if (hash_equals($expected, $payload['hash'])) {
+                    return true;
+                }
+            }
+
+            Log::warning('Airtel callback hash verification failed');
+
+            return false;
         } catch (\Exception $e) {
-            Log::error('Error verifying Airtel webhook signature: '.$e->getMessage(), [
+            Log::error('Error verifying Airtel callback hash: '.$e->getMessage(), [
                 'exception' => $e,
             ]);
 

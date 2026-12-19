@@ -46,7 +46,7 @@ You will need the following credentials for MTN integration:
 
 ### Configuration
 
-> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel and Zamtel contracts remain unverified. See [provider capabilities and environment validation](provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
+> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel Zambia endpoints follow the Zambia developer documentation; Zamtel contract remains unverified. See [provider capabilities and environment validation](provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
 
 Add the following to your `.env` file:
 
@@ -79,7 +79,7 @@ MTN requires a webhook URL to notify your application of payment events. Configu
 To integrate with Airtel Money, you need to follow these steps:
 
 1. **Register as a Merchant**:
-   - Visit the [Airtel Africa Developer Portal](https://developers.airtel.africa/)
+   - Visit the [Airtel Zambia Developer Portal](https://developers.airtel.co.zm/)
    - Create an account and log in
    - Navigate to the "Become a Merchant" section
    - Fill out the application form with your business details
@@ -101,22 +101,24 @@ To integrate with Airtel Money, you need to follow these steps:
 
 You will need the following credentials for Airtel integration:
 
-- **API Key**: A unique identifier for your application
-- **API Secret**: A secret key used for authentication
+- **API Key**: `client_id` from the application keys section
+- **API Secret**: `client_secret` from the application keys section
+- **Callback Secret**: private key from application settings, used to verify the callback `hash`
 
 ### Configuration
 
 Add the following to your `.env` file:
 
 ```
-AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
+AIRTEL_API_BASE_URL=https://openapiuat.airtel.co.zm
 AIRTEL_API_KEY=your-airtel-api-key
 AIRTEL_API_SECRET=your-airtel-api-secret
+AIRTEL_CALLBACK_SECRET=your-airtel-callback-private-key
 AIRTEL_ENVIRONMENT=sandbox
-AIRTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
+AIRTEL_ENDPOINT_ENVIRONMENT= # only needed for a nonstandard HTTPS endpoint
 ```
 
-Replace the placeholder values with your actual credentials. For production, separately verify the endpoint, environment, currency, credentials and merchant contract. Do not reuse sandbox confirmation.
+Replace the placeholder values with your actual credentials. Staging uses `https://openapiuat.airtel.co.zm` and production uses `https://openapi.airtel.co.zm`. Do not reuse sandbox confirmation for production.
 
 ### Webhook Setup
 
@@ -262,11 +264,12 @@ MOBILE_WALLET_CURRENCY=ZMW
 MTN_COLLECTION_ENABLED=true # only after production entitlement is confirmed
 
 # Airtel Production
-AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
+AIRTEL_API_BASE_URL=https://openapi.airtel.co.zm
 AIRTEL_API_KEY=your-production-airtel-api-key
 AIRTEL_API_SECRET=your-production-airtel-api-secret
+AIRTEL_CALLBACK_SECRET=your-production-callback-private-key
 AIRTEL_ENVIRONMENT=production
-AIRTEL_ENDPOINT_ENVIRONMENT= # set to production only after verifying the endpoint with the provider
+AIRTEL_ENDPOINT_ENVIRONMENT= # only needed for a nonstandard HTTPS endpoint
 
 # Zamtel Production
 ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment

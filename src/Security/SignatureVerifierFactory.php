@@ -21,7 +21,7 @@ class SignatureVerifierFactory
             'mtn' => new MTNSignatureVerifier($config['api_secret'] ?? ''),
             'airtel' => new AirtelSignatureVerifier(
                 $config['api_key'] ?? '',
-                $config['api_secret'] ?? ''
+                $config['callback_secret'] ?? $config['api_secret'] ?? ''
             ),
             'zamtel' => new ZamtelSignatureVerifier($config['api_secret'] ?? ''),
             default => throw new InvalidArgumentException("Unsupported payment provider: {$provider}")

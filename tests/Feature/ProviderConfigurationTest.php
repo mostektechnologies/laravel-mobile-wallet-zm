@@ -101,7 +101,7 @@ it('reports readiness separately from implementation and entitlement', function 
     expect($manager->supports(Capability::COLLECTION, 'mtn'))->toBeTrue()
         ->and($manager->capabilities('mtn')['disbursement']->status)->toBe(CapabilityStatus::NOT_IMPLEMENTED)
         ->and($manager->capabilities('mtn')['webhook']->status)->toBe(CapabilityStatus::UNVERIFIED)
-        ->and($manager->capabilities('airtel')['collection']->status)->toBe(CapabilityStatus::UNVERIFIED)
+        ->and($manager->capabilities('airtel')['collection']->status)->toBe(CapabilityStatus::NOT_CONFIGURED)
         ->and($manager->capabilities('zamtel')['collection']->implemented)->toBeTrue();
     config(['mobile_wallet.mtn.collection_enabled' => null]);
     expect($manager->supports(Capability::COLLECTION, 'mtn'))->toBeFalse();
@@ -110,7 +110,7 @@ it('reports readiness separately from implementation and entitlement', function 
     Http::assertNothingSent();
 });
 
-it('requires endpoint confirmation for unverified providers', function (string $provider) {
+it('requires endpoint confirmation for custom and unverified provider endpoints', function (string $provider) {
     Http::fake();
     config([
         'mobile_wallet.currency' => 'ZMW',
@@ -126,6 +126,31 @@ it('requires endpoint confirmation for unverified providers', function (string $
     expect(WalletTransaction::count())->toBe(0);
     Http::assertNothingSent();
 })->with(['airtel', 'zamtel']);
+
+it('validates the documented Airtel Zambia hosts against the environment', function () {
+    Http::fake();
+    config([
+        'mobile_wallet.currency' => 'ZMW',
+        'mobile_wallet.airtel.api_key' => 'fixture',
+        'mobile_wallet.airtel.api_secret' => 'fixture',
+        'mobile_wallet.airtel.environment' => 'sandbox',
+        'mobile_wallet.airtel.endpoint_environment' => null,
+        'mobile_wallet.airtel.base_url' => 'https://openapiuat.airtel.co.zm',
+        'mobile_wallet.airtel.collection_enabled' => true,
+    ]);
+    expect(app(ProviderConfiguration::class)->issues('airtel'))->toBeEmpty();
+    expect(MobileWallet::capabilities('airtel')['collection']->status)->toBe(CapabilityStatus::AVAILABLE);
+
+    config(['mobile_wallet.airtel.base_url' => 'https://openapi.airtel.co.zm']);
+    expect(app(ProviderConfiguration::class)->issues('airtel'))->not->toBeEmpty();
+
+    config([
+        'mobile_wallet.airtel.environment' => 'production',
+        'mobile_wallet.airtel.base_url' => 'https://openapi.airtel.co.zm',
+    ]);
+    expect(app(ProviderConfiguration::class)->issues('airtel'))->toBeEmpty();
+    Http::assertNothingSent();
+});
 
 it('rejects actual constructor endpoint mismatches even if config is valid', function () {
     Http::fake();

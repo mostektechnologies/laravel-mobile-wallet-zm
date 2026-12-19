@@ -57,7 +57,7 @@ php artisan vendor:publish --tag="mobile-wallet-assets"
 
 ## Configuration
 
-> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel and Zamtel contracts remain unverified. See [provider capabilities and environment validation](docs/provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
+> **Provider safety:** MTN generic sandbox uses EUR; Zambia production uses ZMW. Airtel Zambia endpoints follow the Zambia developer documentation; Zamtel contract remains unverified. See [provider capabilities and environment validation](docs/provider-capabilities.md) before configuring or upgrading. Do not copy sandbox settings into a live application.
 
 After publishing the configuration file, you can find it at `config/mobile_wallet.php`. You'll need to set up your API credentials for each provider:
 
@@ -86,9 +86,10 @@ return [
 
     // Airtel Money Configuration
     'airtel' => [
-        'base_url' => env('AIRTEL_API_BASE_URL'),
+        'base_url' => env('AIRTEL_API_BASE_URL', 'https://openapiuat.airtel.co.zm'),
         'api_key' => env('AIRTEL_API_KEY'),
         'api_secret' => env('AIRTEL_API_SECRET'),
+        'callback_secret' => env('AIRTEL_CALLBACK_SECRET'),
         'environment' => env('AIRTEL_ENVIRONMENT', 'sandbox'),
         'endpoint_environment' => env('AIRTEL_ENDPOINT_ENVIRONMENT'),
         'collection_enabled' => env('AIRTEL_COLLECTION_ENABLED'),
@@ -131,11 +132,12 @@ MTN_ENVIRONMENT=sandbox
 MTN_COLLECTION_ENABLED=true
 
 # Airtel Money Config
-AIRTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
+AIRTEL_API_BASE_URL=https://openapiuat.airtel.co.zm # production: https://openapi.airtel.co.zm
 AIRTEL_API_KEY=your-airtel-api-key
 AIRTEL_API_SECRET=your-airtel-api-secret
+AIRTEL_CALLBACK_SECRET=your-airtel-callback-private-key
 AIRTEL_ENVIRONMENT=sandbox
-AIRTEL_ENDPOINT_ENVIRONMENT= # set to sandbox only after verifying the endpoint with the provider
+AIRTEL_ENDPOINT_ENVIRONMENT= # only needed for a nonstandard HTTPS endpoint
 
 # Zamtel Kwacha Config
 ZAMTEL_API_BASE_URL= # supply the merchant-confirmed URL for this environment
