@@ -34,7 +34,7 @@
     },
     "dependencies": {
         "@tailwindcss/vite": "^4.3.5",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "laravel-vite-plugin": "^3.2.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
